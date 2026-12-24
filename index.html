@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1117">
+<title>ZexoraMap</title>
+</head>
+<body>
+<canvas id="map"></canvas>
+<div id="markers"></div>
+<header class="top">
+  <form id="search" class="panel"><span class="logo">Z</span><input id="q" autocomplete="off" data-ph="search"></form>
+  <div id="status" class="panel chip"></div>
+</header>
+<nav class="side">
+  <button class="panel round" id="menuBtn">⋯</button>
+  <button class="panel round" id="compass"><svg viewBox="0 0 24 24"><path d="M12 2l4 10H8z" fill="#ff5d5d"/><path d="M12 22L8 12h8z" fill="#8b949e"/></svg></button>
+  <button class="panel round" id="zin">+</button>
+  <button class="panel round" id="zout">−</button>
+</nav>
+<footer class="bottom">
+  <button class="panel chip" id="playersBtn"></button>
+  <div class="panel seg" id="modes"><button data-mode="2d">2D</button><button data-mode="3d">3D</button><button data-mode="iso">ISO</button></div>
+  <select class="panel chip" id="dim"></select>
+</footer>
+<div id="scale"><i></i><span></span><small id="coords"></small></div>
+<aside id="players" class="panel sheet" hidden></aside>
+<aside id="menu" class="panel sheet" hidden></aside>
+<div id="banner" class="panel chip" hidden></div>
+<script type="module" src="/src/app/main.ts"></script>
+</body>
+</html>
