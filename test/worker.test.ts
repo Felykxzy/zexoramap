@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 // @ts-expect-error plain JS worker
-import worker, { mirror } from '../worker/worker.js';
+import worker, { mirror, record, prune, tick } from '../worker/worker.js';
 
 /** D1 look-alike on a real SQLite database, so the SQL itself is tested. */
 function d1() {
@@ -111,4 +111,73 @@ test('markers: everyone reads, only the signed-in admin writes', async () => {
   assert.equal((await all()).length, 1);
   for (let i = 0; i < 8; i++) await req('POST', '/api/login', { password: 'no' });
   assert.equal((await req('POST', '/api/login', { password: 'secret-pass' })).status, 429);
+});
+
+const admin = async (env: any) => {
+  const r = await worker.fetch(new Request('https://w/api/login', { method: 'POST', body: JSON.stringify({ password: 'long-admin-password' }) }), env);
+  return 'Bearer ' + (await r.json()).token;
+};
+const send = (env: any, method: string, path: string, token: string, body?: object) =>
+  worker.fetch(new Request('https://w' + path, { method, headers: { Authorization: token }, body: body && JSON.stringify(body) }), env);
+
+test('markers: old table gets a height column, old pages keep it, old data survives', async () => {
+  const env: any = make({ ADMIN_KEY: 'long-admin-password' });
+  await env.DB.prepare('CREATE TABLE marks (id TEXT PRIMARY KEY, world TEXT NOT NULL, x INTEGER NOT NULL, z INTEGER NOT NULL, name TEXT NOT NULL, note TEXT NOT NULL, cat TEXT NOT NULL, color TEXT NOT NULL, icon TEXT NOT NULL, spawn INTEGER NOT NULL)').run();
+  await env.DB.prepare("INSERT INTO marks VALUES ('00000000-0000-0000-0000-000000000001','minecraft_overworld',1,2,'Old','','home','#ffffff','x',0)").run();
+  const list = async () => ((await (await call(env, '/api/marks')).json()) as any).marks;
+  assert.equal((await list())[0].y, null);
+  const token = await admin(env);
+  const mark = { world: 'minecraft_overworld', x: 1, z: 2, name: 'Old', note: '', cat: 'home', color: '#ffffff', icon: 'x', spawn: 0 };
+  const path = '/api/marks/00000000-0000-0000-0000-000000000001';
+  assert.equal((await send(env, 'PUT', path, token, { ...mark, y: -12 })).status, 200);
+  assert.equal((await list())[0].y, -12);
+  assert.equal((await send(env, 'PUT', path, token, mark)).status, 200);
+  assert.equal((await list())[0].y, -12, 'a page without y does not erase it');
+  assert.equal((await send(env, 'PUT', path, token, { ...mark, y: null })).status, 200);
+  assert.equal((await list())[0].y, null);
+  assert.equal((await send(env, 'PUT', path, token, { ...mark, y: 'abc' })).status, 400);
+});
+test('history: off by default, admin only, aggregated, filtered, cleared and pruned', async () => {
+  const env: any = make({ ADMIN_KEY: 'long-admin-password' });
+  const p = { name: 'Tester', uuid: 'u1', world: 'minecraft_overworld', x: 10, y: 70, z: -3 };
+  const t0 = Date.now() - 100000;
+  assert.equal(await record(env, [p], t0), 0, 'off by default');
+  assert.equal((await send(env, 'POST', '/api/history/config', '', { enabled: true, notified: true })).status, 403);
+  const token = await admin(env);
+  assert.equal((await send(env, 'POST', '/api/history/config', token, { enabled: true })).status, 400, 'players must be told');
+  assert.equal((await send(env, 'POST', '/api/history/config', token, { enabled: true, notified: true })).status, 200);
+  assert.equal(await record(env, [p], t0 + 1), 1);
+  assert.equal(await record(env, [p], t0 + 5000), 0, 'at most one sample per 15 s');
+  await record(env, [p], t0 + 20000);
+  await record(env, [{ ...p, x: 100, y: 20 }], t0 + 40000);
+  const get = async (q: string) => (await (await send(env, 'GET', '/api/history?world=minecraft_overworld&period=hour' + q, token)).json()) as any;
+  const path = '/api/history?world=minecraft_overworld';
+  assert.equal((await call(env, path)).status, 403);
+  assert.equal((await send(env, 'GET', path, 'Bearer invalid')).status, 403);
+  assert.equal((await call(env, '/api/history/status')).status, 200);
+  const all = await get('');
+  assert.equal(all.samples.length, 2); assert.equal(all.samples.find((s: any) => s.y === 68).n, 2);
+  assert.equal((await get('&ymax=30')).samples.length, 1);
+  assert.equal((await get('&player=nobody')).samples.length, 0);
+  await prune(env, t0 + 8 * 86400000);
+  assert.equal((await get('')).samples.length, 0);
+  await record(env, [p], t0 + 60000);
+  assert.equal((await send(env, 'DELETE', '/api/history', token)).status, 200);
+  assert.equal((await get('')).samples.length, 0);
+  assert.equal((await call(make({ HIDE_COORDS: 'true' }), '/api/history/status')).status, 200);
+});
+test('the minute job asks the server nothing while recording is off', async () => {
+  const env: any = make(); hits = [];
+  await tick(env, Date.UTC(2026, 0, 1, 10, 1));
+  assert.equal(hits.length, 0);
+});
+test('tiles: browser revalidation and forgetting tiles of a replaced world', async () => {
+  const env: any = make(), path = '/tiles/minecraft_overworld/3/0_0.png';
+  const first = await call(env, path);
+  const etag = first.headers.get('ETag')!;
+  const again = await worker.fetch(new Request('https://w' + path, { headers: { 'If-None-Match': etag } }), env);
+  assert.equal(again.status, 304);
+  await env.DB.prepare('INSERT INTO tiles (k, body, etag, v, t) VALUES (?1, ?2, NULL, ?3, 0)').bind('/tiles/minecraft_overworld/3/9_9.png', png, '').run();
+  assert.equal((await call(env, '/tiles/minecraft_overworld/3/9_9.png')).status, 204);
+  assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM tiles').first()).n, 1);
 });
