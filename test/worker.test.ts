@@ -91,3 +91,24 @@ test('background mirror walks down the zoom levels', async () => {
   const count: any = await env.DB.prepare('SELECT COUNT(*) AS n FROM tiles').first();
   assert.ok(count.n >= 30);
 });
+
+test('markers: everyone reads, only the signed-in admin writes', async () => {
+  const env = make({ ADMIN_KEY: 'secret-pass' });
+  const req = (method: string, path: string, body?: object, token?: string) => worker.fetch(new Request('https://w' + path, { method, body: body && JSON.stringify(body), headers: token ? { Authorization: 'Bearer ' + token } : {} }), env);
+  const mark = { world: 'minecraft_overworld', x: 10, z: -20, name: 'Дом', note: '', cat: 'home', color: '#58a6ff', icon: '🏠', spawn: true };
+  const all = async () => ((await (await req('GET', '/api/marks')).json()) as any).marks;
+  assert.equal((await req('POST', '/api/marks', mark)).status, 403);
+  assert.equal((await req('POST', '/api/marks', mark, `${Date.now() + 9999}.forged`)).status, 403);
+  assert.equal((await req('POST', '/api/login', { password: 'no' })).status, 403);
+  const { token }: any = await (await req('POST', '/api/login', { password: 'secret-pass' })).json();
+  const { id }: any = await (await req('POST', '/api/marks', mark, token)).json();
+  await req('POST', '/api/marks', { ...mark, name: 'Новый спавн' }, token);
+  assert.equal((await all()).filter((m: any) => m.spawn).length, 1);
+  assert.equal((await req('PUT', '/api/marks/' + id, { ...mark, x: 99 }, token)).status, 200);
+  assert.equal((await all()).find((m: any) => m.id === id).x, 99);
+  assert.equal((await req('POST', '/api/marks', { ...mark, color: 'red' }, token)).status, 400);
+  assert.equal((await req('DELETE', '/api/marks/' + id, undefined, token)).status, 200);
+  assert.equal((await all()).length, 1);
+  for (let i = 0; i < 8; i++) await req('POST', '/api/login', { password: 'no' });
+  assert.equal((await req('POST', '/api/login', { password: 'secret-pass' })).status, 429);
+});
