@@ -28,7 +28,8 @@ export async function json(env, path, ttl, valid) {
   const key = env.SOURCE + path, now = Date.now();
   let m = mem.get(key);
   if (m && now - m.checked < (m.online ? ttl : Math.max(ttl, 10000))) return m;
-  if (m?.pending) return m.pending;
+  // Only completed values can safely be shared across Worker requests.
+  const live = path === "/tiles/players.json";
   const run = (async () => {
     try {
       const r = await source(env, path);
@@ -40,15 +41,16 @@ export async function json(env, path, ttl, valid) {
       const saved = m?.saved ?? 0, changed = text !== m?.text;
       const next = { online: true, data, text, checked: Date.now(), seen: Date.now(), saved };
       // Writes are limited so that the free D1 quota is never a problem.
-      if (now - saved > 60000 && (changed || now - saved > 600000)) { await kvPut(env, path, text); next.saved = now; }
+      if (!live && now - saved > 60000 && (changed || now - saved > 600000)) { try { await kvPut(env, path, text); next.saved = now; } catch { /* fresh data is still usable */ } }
       mem.set(key, next); return next;
     } catch {
-      const row = m?.data ? null : await kvGet(env, path);
-      const next = { online: false, data: m?.data ?? (row ? JSON.parse(row.v) : null), checked: Date.now(), seen: m?.seen ?? row?.t ?? null, saved: m?.saved ?? 0 };
+      const row = live || m?.data ? null : await kvGet(env, path).catch(() => null);
+      let fallback = null;
+      if (row) try { const parsed = JSON.parse(row.v); if (valid(parsed)) fallback = parsed; } catch {}
+      const next = { online: false, data: live ? null : m?.data ?? fallback, checked: Date.now(), seen: m?.seen ?? row?.t ?? null, saved: m?.saved ?? 0 };
       mem.set(key, next); return next;
     }
   })();
-  mem.set(key, { ...(m ?? { online: false, data: null, checked: 0 }), pending: run });
   return run;
 }
 
@@ -80,7 +82,7 @@ async function bedrockSkin(env, uuid) {
 export async function state(env) {
   const [settings, players] = await Promise.all([json(env, '/tiles/settings.json', 60000, isSettings), json(env, '/tiles/players.json', 1500, isPlayers)]);
   const worlds = [];
-  for (const w of (settings.data?.worlds ?? []).filter(w => WORLD.test(w.name)).sort((a, b) => a.order - b.order)) {
+  for (const w of (settings.data?.worlds ?? []).filter(w => WORLD.test(w?.name)).sort((a, b) => a.order - b.order)) {
     const s = (await json(env, `/tiles/${w.name}/settings.json`, 60000, isWorld)).data;
     worlds.push({ name: w.name, zoom: Math.min(8, s?.zoom?.max ?? 3), spawn: num(s?.spawn?.x) === undefined || num(s?.spawn?.z) === undefined ? null : { x: s.spawn.x, z: s.spawn.z } });
   }
@@ -88,7 +90,7 @@ export async function state(env) {
   const list = players.online ? players.data.players.slice(0, 100) : [];
   const out = await Promise.all(list.filter(p => typeof p?.name === 'string' && WORLD.test(p.world)).map(async p => {
     const uuid = /^[0-9a-f]{32}$/i.test(p.uuid) ? p.uuid : '';
-    const base = { name: p.name.slice(0, 40), uuid: uuid || p.name, skin: await bedrockSkin(env, uuid) };
+    const base = { name: p.name.slice(0, 40), uuid: uuid || p.name, skin: await bedrockSkin(env, uuid).catch(() => undefined) };
     return env.HIDE_COORDS === 'true' ? base : { ...base, world: p.world, x: num(p.x), y: num(p.y), z: num(p.z), yaw: num(p.yaw), health: num(p.health), armor: num(p.armor) };
   }));
   return { online: players.online, seen: players.seen, worlds, players: out };
@@ -147,7 +149,7 @@ export async function mirror(env, limit = 12) {
   const add = (k, p) => d.prepare('INSERT INTO queue (k, p) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET p = max(p, ?2)').bind(k, p);
   const zoomMax = {};
   const inserts = [];
-  for (const w of settings.data.worlds.filter(w => WORLD.test(w.name))) {
+  for (const w of settings.data.worlds.filter(w => WORLD.test(w?.name))) {
     zoomMax[w.name] = (await json(env, `/tiles/${w.name}/settings.json`, 60000, isWorld)).data?.zoom?.max ?? 3;
     // Once a day start again from the most zoomed-out level.
     const seeded = await kvGet(env, 'seed:' + w.name);
@@ -384,3 +386,4 @@ export default {
     ctx.waitUntil(tick(env, event?.scheduledTime ?? Date.now()));
   },
 };
+
