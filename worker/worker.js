@@ -89,7 +89,7 @@ export async function state(env) {
   const out = await Promise.all(list.filter(p => typeof p?.name === 'string' && WORLD.test(p.world)).map(async p => {
     const uuid = /^[0-9a-f]{32}$/i.test(p.uuid) ? p.uuid : '';
     const base = { name: p.name.slice(0, 40), uuid: uuid || p.name, skin: await bedrockSkin(env, uuid) };
-    return env.HIDE_COORDS === 'true' ? base : { ...base, world: p.world, x: num(p.x), y: num(p.y), z: num(p.z), yaw: num(p.yaw) };
+    return env.HIDE_COORDS === 'true' ? base : { ...base, world: p.world, x: num(p.x), y: num(p.y), z: num(p.z), yaw: num(p.yaw), health: num(p.health), armor: num(p.armor) };
   }));
   return { online: players.online, seen: players.seen, worlds, players: out };
 }
