@@ -3,12 +3,14 @@ import './style.css';
 import { MAX_TILT, toScreen, toGround, rotate, footprint, type Cam } from './camera.ts';
 import type { Config } from './boot.ts';
 import { head, type PlayerData } from './players.ts';
+import { select, QUALITY, type Quality } from './lod.ts';
+import { createGL } from './gl.ts';
 import { setupMarks } from './marks.ts';
 import { t, setLang, getLang, LANGS, type Key } from './i18n.ts';
 
 interface World { name: string; zoom: number; spawn: { x: number; z: number } }
-interface Player { name: string; uuid: string; skin?: string; world?: string; x?: number; y?: number; z?: number; yaw?: number }
-interface Tile { img?: HTMLImageElement | ImageBitmap; at: number; used: number; version: string; loading: boolean; stale: boolean }
+interface Player { name: string; uuid: string; skin?: string; world?: string; x?: number; y?: number; z?: number; yaw?: number; health?: number; armor?: number }
+interface Tile { img?: HTMLImageElement | ImageBitmap; at: number; used: number; version: string; loading: boolean; stale: boolean; stop?: AbortController }
 
 const DIMS: Record<string, Key> = { minecraft_overworld: 'overworld', minecraft_the_nether: 'nether', minecraft_the_end: 'end' };
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -21,7 +23,7 @@ export function start(config: Config) {
   // The key travels in the #fragment, so it is never sent to GitHub or written to server logs.
   const fromLink = new URLSearchParams(location.hash.slice(1)).get('key');
   if (fromLink) { store.set('key', fromLink); history.replaceState(null, '', location.pathname + location.search); }
-  const request = (path: string, init: RequestInit & { headers?: Record<string, string> } = {}) => fetch(api + path, { ...init, headers: { ...(store.get('key') ? { 'X-View-Key': store.get('key')! } : {}), ...init.headers }, signal: AbortSignal.timeout(15000), cache: 'no-store' });
+  const request = (path: string, init: RequestInit & { headers?: Record<string, string> } = {}) => fetch(api + path, { ...init, headers: { ...(store.get('key') ? { 'X-View-Key': store.get('key')! } : {}), ...init.headers }, signal: init.signal ?? AbortSignal.timeout(15000), cache: 'no-store' });
 
   let worlds: World[] = Object.keys(DIMS).map(name => ({ name, zoom: 3, spawn: { x: 0, z: 0 } }));
   let world = 'minecraft_overworld', placed = false;
@@ -55,6 +57,15 @@ export function start(config: Config) {
     glide(on ? 45 : 0, 0);
   }
 
+  // ---------- settings ----------
+  const tr = (ru: string, uk: string, en: string) => ({ ru, uk, en })[getLang()];
+  let quality = (store.get('quality') ?? 'high') as Quality; if (!QUALITY[quality]) quality = 'high';
+  const show = { coords: store.get('coords') !== '0', names: store.get('names') !== '0', fps: store.get('fps') === '1' };
+  const fpsBox = el('div', { id: 'fps', className: 'panel chip', hidden: !show.fps }), card = el('aside', { id: 'card', className: 'panel sheet', hidden: true });
+  document.body.append(fpsBox, card);
+  const applyShow = () => { document.body.classList.toggle('nonames', !show.names); document.body.classList.toggle('nocoords', !show.coords); fpsBox.hidden = !show.fps; };
+  applyShow();
+
   // ---------- tiles ----------
   const canvas = $<HTMLCanvasElement>('#map'), g = canvas.getContext('2d')!;
   const tiles = new Map<string, Tile>();
@@ -72,62 +83,64 @@ export function start(config: Config) {
   }
   async function load(path: string, tile: Tile) {
     tile.loading = true; tile.stale = false; loading++;
+    const stop = (tile.stop = new AbortController()), timer = setTimeout(() => stop.abort(), 15000);
     try {
       if (!api) await direct(path, tile);
       else {
-        const r = await request(path + (tile.version ? `?v=${tile.version}` : ''));
+        const r = await request(path + (tile.version ? `?v=${tile.version}` : ''), { signal: stop.signal });
         if (r.status === 200) { const bmp = await createImageBitmap(await r.blob()); if (tile.img instanceof ImageBitmap) tile.img.close(); tile.img = bmp; }
         else if (r.status === 503) await direct(path, tile);
       }
-    } catch { if (!tile.img) await direct(path, tile); }
-    tile.loading = false; tile.at = Date.now(); loading--; dirty = true;
+    } catch { if (!tile.img && !stop.signal.aborted) await direct(path, tile); }
+    clearTimeout(timer); tile.loading = false; tile.at = stop.signal.aborted ? 0 : Date.now(); tile.stale ||= stop.signal.aborted; loading--; dirty = true;
   }
 
+  const gl3 = createGL(canvas);
+  let shown = new Set<string>();
   function draw() {
-    const w = innerWidth, h = innerHeight;
+    const w = innerWidth, h = innerHeight, q = QUALITY[quality];
     cam.dist = h * 2.5;
-    const flat = !cam.tilt && !cam.bearing, f = footprint(cam, w, h);
-    // Cap the backing store: iOS limits canvas size, and phones have little fill rate.
-    const budget = matchMedia('(pointer: coarse)').matches ? 4e6 : 9e6;
-    const dpr = Math.min(devicePixelRatio, 2, Math.sqrt(budget / (f.width * f.height)));
+    const flat = !cam.tilt && !cam.bearing, webgl = !flat && gl3, f = webgl || flat ? { left: -w / 2, top: -h / 2, width: w, height: h } : footprint(cam, w, h);
+    const want = Math.min(devicePixelRatio, q.dpr), dpr = Math.min(want, Math.sqrt(16e6 / (f.width * f.height)));
     const cw = Math.round(f.width * dpr), ch = Math.round(f.height * dpr);
     if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
     Object.assign(canvas.style, {
       left: `${w / 2 + f.left}px`, top: `${h / 2 + f.top}px`, width: `${f.width}px`, height: `${f.height}px`,
-      transformOrigin: `${-f.left}px ${-f.top}px`, transform: flat ? 'none' : `perspective(${cam.dist}px) rotateX(${cam.tilt}deg)`,
+      transformOrigin: `${-f.left}px ${-f.top}px`, transform: flat || webgl ? 'none' : `perspective(${cam.dist}px) rotateX(${cam.tilt}deg)`,
     });
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, f.width, f.height); g.imageSmoothingEnabled = false;
-    g.translate(-f.left, -f.top); g.rotate(cam.bearing * Math.PI / 180); g.translate(-w / 2, -h / 2);
-    // Ground area to fill, in the unrotated pixels used below.
-    const corners = [[f.left, f.top], [f.left + f.width, f.top], [f.left, f.top + f.height], [f.left + f.width, f.top + f.height]].map(([x, y]) => rotate(x, y, -cam.bearing));
-    const x0 = Math.min(...corners.map(c => c[0])), x1 = Math.max(...corners.map(c => c[0])), y0 = Math.min(...corners.map(c => c[1])), y1 = Math.max(...corners.map(c => c[1]));
-    const max = current().zoom;
-    let z = Math.max(0, Math.min(max, Math.ceil(max + Math.log2(view.ppb) - .01)));
-    // A tilted view sees more ground: use coarser tiles so it never asks for more than 2D would.
-    const count = (z: number, ax: number, bx: number, ay: number, by: number) => { const s = 512 * 2 ** (max - z) * view.ppb, ox = view.x * view.ppb, oz = view.z * view.ppb; return (Math.floor((ox + bx) / s) - Math.floor((ox + ax) / s) + 1) * (Math.floor((oz + by) / s) - Math.floor((oz + ay) / s) + 1); };
-    if (!flat) { const limit = count(z, -w / 2, w / 2, -h / 2, h / 2); while (z > 0 && count(z, x0, x1, y0, y1) > limit) z--; }
-    const size = 512 * 2 ** (max - z), px = size * view.ppb;
-    const left = view.x - w / 2 / view.ppb, top = view.z - h / 2 / view.ppb;
-    const now = Date.now(), wanted: [number, string, Tile][] = [];
-    for (let ty = Math.floor((view.z + y0 / view.ppb) / size); ty * size < view.z + y1 / view.ppb; ty++) for (let tx = Math.floor((view.x + x0 / view.ppb) / size); tx * size < view.x + x1 / view.ppb; tx++) {
-      const path = `/tiles/${world}/${z}/${tx}_${ty}.png`;
+    if (!webgl) { gl3?.hide(); g.translate(-f.left, -f.top); g.rotate(cam.bearing * Math.PI / 180); g.translate(-w / 2, -h / 2); }
+    else webgl.begin(cam, w, h, dpr);
+    const max = current().zoom, leaves = select(cam, view, w, h, max, want, q.leaves);
+    const now = Date.now(), wanted: [number, string, Tile][] = [], next = new Set<string>();
+    for (const { z, x, y, d } of leaves) {
+      const path = `/tiles/${world}/${z}/${x}_${y}.png`, size = 512 * 2 ** (max - z);
+      next.add(path);
       let tile = tiles.get(path);
       if (!tile) tiles.set(path, (tile = { at: 0, used: now, version: '', loading: false, stale: true }));
       tile.used = now;
-      // Missing tiles are retried sooner than loaded ones are refreshed.
-      if (!tile.loading && (tile.stale || now - tile.at > (tile.img ? 120000 : 30000))) wanted.push([Math.hypot((tx + .5) * size - view.x, (ty + .5) * size - view.z), path, tile]);
-      const sx = Math.round((tx * size - left) * view.ppb), sy = Math.round((ty * size - top) * view.ppb);
-      const ex = Math.round(((tx + 1) * size - left) * view.ppb), ey = Math.round(((ty + 1) * size - top) * view.ppb);
-      if (tile.img) g.drawImage(tile.img, sx, sy, ex - sx + (flat ? 0 : .5), ey - sy + (flat ? 0 : .5));
-      else for (let up = 1; up <= z; up++) { // show a zoomed-out parent while loading
-        const n = 2 ** up, parent = tiles.get(`/tiles/${world}/${z - up}/${Math.floor(tx / n)}_${Math.floor(ty / n)}.png`);
-        if (!parent?.img) continue;
-        const s = 512 / n; g.drawImage(parent.img, (((tx % n) + n) % n) * s, (((ty % n) + n) % n) * s, s, s, sx, sy, px, px); break;
+      if (!tile.loading && (tile.stale || now - tile.at > (tile.img ? 120000 : 30000))) wanted.push([d, path, tile]);
+      // Until a tile arrives, stretch the closest loaded parent so the map never blinks.
+      let img = tile.img, n = 1;
+      for (let up = 1; !img && up <= z; up++) { n = 2 ** up; const p = tiles.get(`/tiles/${world}/${z - up}/${Math.floor(x / n)}_${Math.floor(y / n)}.png`); if (p?.img) { p.used = now; img = p.img; } }
+      if (!img) continue;
+      const u = (((x % n) + n) % n) / n, v = (((y % n) + n) % n) / n;
+      const gx = (x * size - view.x) * view.ppb, gy = (y * size - view.z) * view.ppb, px = size * view.ppb;
+      if (webgl) webgl.draw(img, gx, gy, px, u, v, 1 / n);
+      else {
+        // Both edges are rounded to device pixels, so neighbours meet without a seam.
+        const snap = (value: number) => Math.round(value * dpr) / dpr, sx = snap(gx + w / 2), sy = snap(gy + h / 2);
+        g.drawImage(img, u * 512, v * 512, 512 / n, 512 / n, sx, sy, snap(gx + px + w / 2) - sx, snap(gy + px + h / 2) - sy);
       }
     }
+    // Drop downloads that the camera has already left behind.
+    for (const path of shown) if (!next.has(path)) tiles.get(path)?.loading && tiles.get(path)!.stop?.abort();
+    shown = next;
     wanted.sort((a, b) => a[0] - b[0]);
-    for (const [, path, tile] of wanted) { if (loading >= 4) break; void load(path, tile); }
-    if (tiles.size > 220) for (const [k, v] of [...tiles].sort((a, b) => a[1].used - b[1].used).slice(0, tiles.size - 180)) if (!v.loading) { if (v.img instanceof ImageBitmap) v.img.close(); tiles.delete(k); }
+    for (const [, path, tile] of wanted) { if (loading >= q.parallel) break; void load(path, tile); }
+    const cap = Math.max(q.cache, next.size * 2);
+    if (tiles.size > cap) for (const [k, v] of [...tiles].sort((a, b) => a[1].used - b[1].used).slice(0, tiles.size - cap)) if (!v.loading) { if (v.img instanceof ImageBitmap) v.img.close(); tiles.delete(k); }
+    gl3?.sweep(new Set([...tiles.values()].map(t => t.img)));
   }
 
   async function pollChanges() {
@@ -172,12 +185,33 @@ export function start(config: Config) {
     }
     for (const [id, m] of markers) if (!seen.has(id)) { m.el.remove(); markers.delete(id); }
     if (following && !seen.has(following)) following = null;
-    showStatus(); renderPlayers();
+    if (selected && !list.some(p => p.uuid === selected)) selected = null;
+    for (const m of markers.values()) m.el.querySelector('span')!.replaceChildren(el('i', { textContent: m.p.name + ' ' }), el('em', { textContent: `Y ${m.p.y}` }));
+    showStatus(); renderPlayers(); renderCard();
   }
+  let selected: string | null = null, flight = 0;
   function pick(uuid: string) {
-    const p = players.find(p => p.uuid === uuid); if (!p || p.x === undefined) return;
-    following = following === uuid ? null : uuid;
-    setWorld(p.world!, false); view.x = p.x; view.z = p.z!; view.ppb = Math.max(view.ppb, 3); dirty = true; renderPlayers();
+    const p = players.find(p => p.uuid === uuid); if (!p) return;
+    selected = uuid; following = null; $('#players').hidden = true; renderCard(); renderPlayers();
+    if (p.x === undefined) return;
+    setWorld(p.world!, false); cancelAnimationFrame(flight);
+    const from = { x: view.x, z: view.z, ppb: view.ppb }, ppb = Math.max(view.ppb, 3), start = performance.now();
+    const step = (now: number) => {
+      const t = Math.max(0, Math.min(1, (now - start) / 600)), k = 1 - (1 - t) ** 3;
+      view.x = from.x + (p.x! - from.x) * k; view.z = from.z + (p.z! - from.z) * k; view.ppb = from.ppb + (ppb - from.ppb) * k; dirty = true;
+      if (t < 1) flight = requestAnimationFrame(step);
+    };
+    flight = requestAnimationFrame(step);
+  }
+  function renderCard() {
+    const p = players.find(p => p.uuid === selected);
+    card.hidden = !p; if (!p) return;
+    const line = (text: string) => el('div', { className: 'note', textContent: text });
+    card.replaceChildren(
+      el('div', { className: 'row' }, head(p as unknown as PlayerData), el('span', { textContent: p.name }), el('button', { textContent: '✕', onclick: () => { selected = following = null; renderCard(); renderPlayers(); } })),
+      line(p.x === undefined ? t('hidden') : `X ${p.x}  Y ${p.y}  Z ${p.z} · ${t(DIMS[p.world!] ?? 'overworld')}`),
+      ...(p.health == null ? [] : [line(`❤ ${p.health}${p.armor == null ? '' : `   🛡 ${p.armor}`}`)]),
+      el('button', { className: 'primary', hidden: p.x === undefined, textContent: t(following === p.uuid ? 'stop' : 'follow'), onclick: () => { cancelAnimationFrame(flight); following = following === p.uuid ? null : p.uuid; renderCard(); renderPlayers(); } }));
   }
   function showStatus() {
     const s = $('#status');
@@ -219,7 +253,12 @@ export function start(config: Config) {
     const menu = $('#menu'); if (menu.hidden) return;
     const lang = el('select', { onchange: () => { setLang(lang.value); store.set('lang', lang.value); translate(); } }, ...LANGS.map(v => el('option', { value: v, textContent: { ru: 'Русский', uk: 'Українська', en: 'English' }[v] })));
     lang.value = getLang();
+    const pickQ = el('select', { onchange: () => { quality = pickQ.value as Quality; store.set('quality', quality); dirty = true; } }, ...[['low', tr('Низкое', 'Низька', 'Low')], ['medium', tr('Среднее', 'Середня', 'Medium')], ['high', tr('Высокое', 'Висока', 'High')], ['ultra', tr('Ультра', 'Ультра', 'Ultra')]].map(([value, textContent]) => el('option', { value, textContent })));
+    pickQ.value = quality;
+    const toggle = (key: keyof typeof show, text: string) => { const box = el('input', { type: 'checkbox', checked: show[key], onchange: () => { show[key] = box.checked; store.set(key, box.checked ? '1' : '0'); applyShow(); } }); return el('label', { className: 'row' }, el('span', { textContent: text }), box); };
     menu.replaceChildren(
+      el('label', { className: 'row' }, el('span', { textContent: t('quality') }), pickQ),
+      toggle('coords', tr('Координаты', 'Координати', 'Coordinates')), toggle('names', tr('Никнеймы', 'Нікнейми', 'Nicknames')), toggle('fps', 'FPS'),
       el('label', { className: 'row' }, el('span', { textContent: t('language') }), lang),
       el('button', { className: 'row', textContent: t('full'), hidden: !document.documentElement.requestFullscreen, onclick: () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) }),
     );
@@ -248,15 +287,18 @@ export function start(config: Config) {
     view.ppb = next; dirty = true;
   };
   const pan = (x: number, y: number, nx: number, ny: number) => {
-    if (following) { following = null; renderPlayers(); }
+    if (following) { following = null; renderPlayers(); renderCard(); }
+    cancelAnimationFrame(flight);
     const a = offset(x, y), b = offset(nx, ny); view.x += (a[0] - b[0]) / view.ppb; view.z += (a[1] - b[1]) / view.ppb; dirty = true;
   };
+  let speed = { x: 0, y: 0, at: 0 }, zoomLeft = 0, zoomX = 0, zoomY = 0;
   let turning = false, gesture: '' | 'tilt' | 'pinch' = '';
   const starts = new Map<number, { x: number; y: number }>();
   canvas.addEventListener('pointerdown', e => {
     // Right drag (or Ctrl + drag) turns and tilts the 3D view.
     turning = mode3d && e.pointerType === 'mouse' && (e.button === 2 || (e.button === 0 && e.ctrlKey));
     if (e.button && !turning) return;
+    speed = { x: 0, y: 0, at: 0 }; zoomLeft = 0; cancelAnimationFrame(flight);
     marks.cancel(); cancelAnimationFrame(turn); if (mode3d) steer(cam.tilt, cam.bearing);
     canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); $('#menu').hidden = $('#players').hidden = true;
     gesture = ''; starts.clear(); for (const [id, p] of pointers) starts.set(id, { ...p });
@@ -267,8 +309,11 @@ export function start(config: Config) {
     if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (turning) steer(cam.tilt - dy * .3, cam.bearing + dx * .4);
-    else if (pointers.size === 1) pan(p.x, p.y, e.clientX, e.clientY);
-    else if (pointers.size === 2) {
+    else if (pointers.size === 1) {
+      const gap = Math.max(8, e.timeStamp - speed.at); speed = { x: dx / gap, y: dy / gap, at: e.timeStamp };
+      pan(p.x, p.y, e.clientX, e.clientY);
+    }
+    else if (pointers.size === 2) { speed.at = 0;
       const [otherId, o] = [...pointers].find(([id]) => id !== e.pointerId)!;
       const d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
       // Two fingers sliding up or down together tilt; anything else zooms, turns and moves.
@@ -293,8 +338,11 @@ export function start(config: Config) {
     }
     p.x = e.clientX; p.y = e.clientY;
   });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(ev, e => pointers.delete((e as PointerEvent).pointerId));
-  canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) * .002), e.clientX, e.clientY); }, { passive: false });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(ev, e => {
+    // A finger that rested before lifting does not throw the map.
+    if (pointers.delete((e as PointerEvent).pointerId) && (e.timeStamp - speed.at > 80 || ev !== 'pointerup' || pointers.size)) speed.at = 0;
+  });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); zoomLeft += -Math.max(-100, Math.min(100, e.deltaY)) * .002; zoomX = e.clientX; zoomY = e.clientY; speed.at = 0; }, { passive: false });
   canvas.addEventListener('dblclick', e => zoomAt(2, e.clientX, e.clientY));
   addEventListener('resize', () => (dirty = true));
   $('#zin').onclick = () => zoomAt(1.6);
@@ -320,10 +368,16 @@ export function start(config: Config) {
   $('#compass').title = 'Reset camera';
   setMode(store.get('mode') === '3d');
 
-  let last = performance.now(), redraw = 0;
+  let last = performance.now(), redraw = 0, frames = 0, counted = last;
   function frame(now: number) {
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     const k = 1 - Math.exp(-dt * 3);
+    if (zoomLeft) { const part = Math.abs(zoomLeft) < .005 ? zoomLeft : zoomLeft * (1 - Math.exp(-dt * 18)); zoomLeft -= part; zoomAt(Math.exp(part), zoomX, zoomY); }
+    if (speed.at && !pointers.size) {
+      pan(innerWidth / 2, innerHeight / 2, innerWidth / 2 + speed.x * dt * 1000, innerHeight / 2 + speed.y * dt * 1000);
+      speed.x *= Math.exp(-dt * 5); speed.y *= Math.exp(-dt * 5); if (Math.hypot(speed.x, speed.y) < .02) speed.at = 0;
+    }
+    if (show.fps) { frames++; if (now - counted > 1000) { fpsBox.textContent = `${Math.round(frames * 1000 / (now - counted))} FPS`; frames = 0; counted = now; } }
     for (const m of markers.values()) { m.x += (m.p.x! - m.x) * k; m.z += (m.p.z! - m.z) * k; }
     if (following) {
       const m = markers.get(following);

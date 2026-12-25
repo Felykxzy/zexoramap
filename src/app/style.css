@@ -69,3 +69,8 @@ input[type=file]{width:100%;font-size:12px;padding:0 8px 8px}
 .xz input{width:100%;min-width:0;font-size:16px;padding:6px;border-radius:8px;background:#0d1117aa}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:9;font-size:12px;max-width:calc(100vw - 24px);white-space:normal}
 @media(max-width:640px){#marklist,#markform{left:12px;right:12px;width:auto;top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 52px);max-height:65dvh}}
+#map3d{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.player em{font-style:normal;opacity:.7}.player i{font-style:normal}
+.nonames .player i,.nocoords .player em,.nocoords #coords,.nonames.nocoords .player span{display:none}
+#card{left:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 92px)}
+#fps{position:fixed;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 52px);transform:translateX(-50%);height:26px;font-size:11px;pointer-events:none}
