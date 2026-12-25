@@ -2,6 +2,7 @@
 import './style.css';
 import type { Config } from './boot.ts';
 import { head, type PlayerData } from './players.ts';
+import { setupMarks } from './marks.ts';
 import { t, setLang, getLang, LANGS, type Key } from './i18n.ts';
 
 interface World { name: string; zoom: number; spawn: { x: number; z: number } }
@@ -19,7 +20,7 @@ export function start(config: Config) {
   // The key travels in the #fragment, so it is never sent to GitHub or written to server logs.
   const fromLink = new URLSearchParams(location.hash.slice(1)).get('key');
   if (fromLink) { store.set('key', fromLink); history.replaceState(null, '', location.pathname + location.search); }
-  const request = (path: string) => fetch(api + path, { headers: store.get('key') ? { 'X-View-Key': store.get('key')! } : {}, signal: AbortSignal.timeout(15000), cache: 'no-store' });
+  const request = (path: string, init: RequestInit & { headers?: Record<string, string> } = {}) => fetch(api + path, { ...init, headers: { ...(store.get('key') ? { 'X-View-Key': store.get('key')! } : {}), ...init.headers }, signal: AbortSignal.timeout(15000), cache: 'no-store' });
 
   let worlds: World[] = Object.keys(DIMS).map(name => ({ name, zoom: 3, spawn: { x: 0, z: 0 } }));
   let world = 'minecraft_overworld', placed = false;
@@ -168,16 +169,7 @@ export function start(config: Config) {
     setTimeout(pollState, status === 'live' ? (players.length ? 1500 : 5000) : 15000);
   }
 
-  // ---------- markers, menu ----------
-  interface Mark { name: string; x: number; z: number; world: string }
-  let marks: Mark[] = []; try { marks = JSON.parse(store.get('livemarks') ?? '[]'); } catch { /* reset */ }
-  let markEls: { m: Mark; e: HTMLElement }[] = [];
-  function renderMarks() {
-    markEls.forEach(x => x.e.remove());
-    markEls = marks.filter(m => m.world === world).map(m => { const e = el('button', { className: 'mark', onclick: () => { view.x = m.x; view.z = m.z; dirty = true; } }, el('span', { textContent: m.name })); $('#markers').append(e); return { m, e }; });
-    dirty = true;
-  }
-  const saveMarks = () => { store.set('livemarks', JSON.stringify(marks)); renderMarks(); renderMenu(); };
+  // ---------- menu ----------
   function renderMenu() {
     const menu = $('#menu'); if (menu.hidden) return;
     const lang = el('select', { onchange: () => { setLang(lang.value); store.set('lang', lang.value); translate(); } }, ...LANGS.map(v => el('option', { value: v, textContent: { ru: 'Русский', uk: 'Українська', en: 'English' }[v] })));
@@ -185,9 +177,6 @@ export function start(config: Config) {
     menu.replaceChildren(
       el('label', { className: 'row' }, el('span', { textContent: t('language') }), lang),
       el('button', { className: 'row', textContent: t('full'), hidden: !document.documentElement.requestFullscreen, onclick: () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) }),
-      el('h4', { textContent: t('marks') }),
-      ...marks.map((m, i) => el('div', { className: 'row' }, el('button', { className: 'row', onclick: () => { setWorld(m.world, false); view.x = m.x; view.z = m.z; dirty = true; } }, el('span', {}, m.name, el('small', { textContent: `${m.x} ${m.z} · ${t(DIMS[m.world] ?? 'overworld')}` }))), el('button', { textContent: '✕', onclick: () => { marks.splice(i, 1); saveMarks(); } }))),
-      el('button', { className: 'row', textContent: '＋ ' + t('addmark'), onclick: () => { const name = prompt(t('markname'))?.trim().slice(0, 40); if (name) { marks.push({ name, x: Math.round(view.x), z: Math.round(view.z), world }); saveMarks(); } } }),
     );
   }
   function fillWorlds() {
@@ -199,11 +188,11 @@ export function start(config: Config) {
     if (name === world || !DIMS[name]) return;
     world = name; $<HTMLSelectElement>('#dim').value = name;
     if (recentre) { following = null; view.x = current().spawn.x; view.z = current().spawn.z; }
-    renderMarks();
+    marks.render(); dirty = true;
   }
   function translate() {
     $<HTMLInputElement>('#q').placeholder = t('search');
-    fillWorlds(); showStatus(); renderPlayers(); renderMenu();
+    fillWorlds(); showStatus(); renderPlayers(); renderMenu(); marks.render();
   }
 
   // ---------- input ----------
@@ -214,7 +203,7 @@ export function start(config: Config) {
     view.ppb = next; dirty = true;
   };
   const pan = (dx: number, dy: number) => { if (following) { following = null; renderPlayers(); } view.x -= dx / view.ppb; view.z -= dy / view.ppb; dirty = true; };
-  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); $('#menu').hidden = $('#players').hidden = true; });
+  canvas.addEventListener('pointerdown', e => { if (e.button) return; marks.cancel(); canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); $('#menu').hidden = $('#players').hidden = true; });
   canvas.addEventListener('pointermove', e => {
     const p = pointers.get(e.pointerId);
     $('#coords').textContent = `X ${Math.floor(view.x + (e.clientX - innerWidth / 2) / view.ppb)}  Z ${Math.floor(view.z + (e.clientY - innerHeight / 2) / view.ppb)}`;
@@ -245,6 +234,10 @@ export function start(config: Config) {
     else if (n && n.length >= 2 && /^[-\d\s,;xyz:=]+$/i.test(q)) { following = null; view.x = n[0]; view.z = n[n.length >= 3 ? 2 : 1]; view.ppb = Math.max(view.ppb, 2); dirty = true; }
     $<HTMLInputElement>('#q').blur();
   };
+  const marks = setupMarks({
+    api, view, canvas, request, world: () => world, spawn: () => current().spawn,
+    go: (name, x, z) => { following = null; setWorld(name, false); renderPlayers(); }, redraw: () => (dirty = true),
+  });
   // Flat tiles only: 3D, isometric view and the compass belong to the 3D mode.
   $('#modes').hidden = true; $('#compass').hidden = true;
 
@@ -264,14 +257,14 @@ export function start(config: Config) {
       m.el.style.transform = `translate(${(m.x + .5 - view.x) * view.ppb + innerWidth / 2}px,${(m.z + .5 - view.z) * view.ppb + innerHeight / 2}px)`;
       (m.el.firstChild as HTMLElement).style.transform = `rotate(${(m.p.yaw ?? 0) + 180}deg)`;
     }
-    for (const { m, e } of markEls) e.style.transform = `translate(${(m.x - view.x) * view.ppb + innerWidth / 2}px,${(m.z - view.z) * view.ppb + innerHeight / 2}px)`;
+    marks.frame();
     const nice = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(n => n * view.ppb >= 50) ?? 2000;
     $('#scale i').style.width = nice * view.ppb + 'px'; $('#scale span').textContent = `${nice} m`;
     requestAnimationFrame(frame);
   }
   setInterval(() => store.set('live', JSON.stringify({ ...view, world })), 2000);
   requestAnimationFrame(frame);
-  translate(); renderMarks();
+  translate();
   if (api) { void pollState(); void pollChanges(); }
   (window as any).zx = { view, tiles, markers };
 }

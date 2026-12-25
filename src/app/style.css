@@ -53,7 +53,19 @@ input[type=file]{width:100%;font-size:12px;padding:0 8px 8px}
 .player b{position:absolute;left:-30px;top:-30px;width:60px;height:60px}
 .player b:after{content:"";position:absolute;left:23px;top:0;border:7px solid transparent;border-top:0;border-bottom:11px solid #58a6ff}
 .player span,.mark span{position:absolute;left:0;top:-42px;transform:translateX(-50%);background:rgba(13,17,23,.85);border-radius:6px;padding:2px 7px;font-size:12px;white-space:nowrap}
-.mark:before{content:"";position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#f2cc60;border:2px solid #0d1117}
-.mark span{top:-32px}
 @media(max-width:640px){.top{flex-wrap:wrap}#search{width:calc(100vw - 24px)}#status{height:30px}.side{top:calc(max(12px,env(safe-area-inset-top)) + 96px)}#menu{top:calc(max(12px,env(safe-area-inset-top)) + 96px)}#banner{top:calc(max(12px,env(safe-area-inset-top)) + 96px);left:12px;transform:none;max-width:calc(100vw - 80px)}.seg button{padding:0 11px}#playersBtn{padding:0 10px}}
 @media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+#map{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.mark b{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;background:rgba(13,17,23,.9);border:2px solid var(--c);box-shadow:0 0 10px var(--c);display:grid;place-items:center;font-weight:400;animation:in .25s ease}
+.mark span{top:-38px}
+#marklist,#markform{right:64px;left:auto;top:calc(max(12px,env(safe-area-inset-top)) + 56px);max-height:calc(100dvh - 170px);z-index:6}
+#markform>input,#markform textarea,#markform select{display:block;width:100%;margin-bottom:8px;padding:9px;border-radius:10px;background:#0d1117aa;border:1px solid #ffffff18;font-size:16px;resize:none}
+.picks,.cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.picks button{width:30px;height:30px;border-radius:8px;border:2px solid transparent}
+.picks button.on{border-color:#fff;background-color:#ffffff22}
+.cats button{padding:4px 8px;border-radius:8px;border:1px solid #ffffff18;font-size:12px;opacity:.45}
+.cats button.on{opacity:1;background:#ffffff14}
+.xz{display:flex;align-items:center;gap:8px}
+.xz input{width:100%;min-width:0;font-size:16px;padding:6px;border-radius:8px;background:#0d1117aa}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:9;font-size:12px;max-width:calc(100vw - 24px);white-space:normal}
+@media(max-width:640px){#marklist,#markform{left:12px;right:12px;width:auto;top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 52px);max-height:65dvh}}
