@@ -65,10 +65,13 @@ export function createPlayers(c: {
 
   function renderList() {
     const box = $('#players'); if (box.hidden) return;
-    const sign = JSON.stringify([list, following, c.show.coords]);
+    const sign = JSON.stringify([list, following, c.show]);
     if (sign === listSign) return; listSign = sign;
     box.replaceChildren(...(list.length ? list.map(p => el('button', { className: 'row' + (following === p.uuid ? ' on' : ''), onclick: () => select(p.uuid) },
-      head(p), el('span', {}, p.name, el('small', { textContent: (c.show.coords || p.x === undefined ? where(p) + ' · ' : '') + (p.world ? DIMENSIONS[p.world]?.() ?? '' : '') }))))
+      head(p), el('span', {}, p.name, el('small', { textContent: (c.show.coords || p.x === undefined ? where(p) + ' · ' : '') + (p.world ? DIMENSIONS[p.world]?.() ?? '' : '') }),
+        el('div', { className: 'vitals' },
+          ...(c.show.hearts && p.health !== undefined ? [bar('heart', p.health)] : []),
+          ...(c.show.armor && p.armor ? [bar('armor', p.armor)] : [])))))
       : [el('div', { className: 'note', textContent: tr('Никого нет онлайн', 'Нікого немає онлайн', 'Nobody online') })]));
   }
 

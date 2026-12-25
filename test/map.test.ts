@@ -83,3 +83,24 @@ test('routes break on pauses, teleports and other worlds', () => {
   const lines = routes([s(0, 0), s(15000, 8), s(30000, 900), s(45000, 908), s(999999, 912), s(1010000, 0, 'n'), s(0, 0, 'o', 'b')]);
   assert.deepEqual(lines.map(l => l.length).sort(), [1, 1, 1, 2, 2]);
 });
+
+test('hidden tab stops queue, resumes pending refresh and ignores obsolete responses', async () => {
+  const requests: AbortSignal[] = [];
+  const done: (() => void)[] = [];
+  const cache = createTiles(async (_, __, signal) => {
+    requests.push(signal);
+    await new Promise<void>(resolve => done.push(resolve));
+    return {} as never;
+  }, () => {}, { parallel: 1, cap: 3 });
+  cache.want(['a']); done[0](); await wait();
+  cache.change('a', '2'); cache.want(['a','b']);
+  cache.pause(true); done[1](); await wait();
+  assert.equal(requests[1].aborted, true);
+  cache.pump(); assert.equal(requests.length, 2);
+  cache.pause(false); assert.equal(requests.length, 3);
+  cache.want([]); done[2](); await wait();
+  cache.want(['a']); assert.equal(requests.length, 4);
+  done[3](); await wait();
+  assert.equal(cache.get('a')?.loads, 2);
+  assert.equal(cache.stats().running, 0);
+});

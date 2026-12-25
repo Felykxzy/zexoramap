@@ -4,27 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0d1117">
-<title>ZexoraMap</title>
+<meta name="theme-color" content="#151323">
+<title>ZexoraMap · 4.1</title>
 </head>
 <body>
 <canvas id="map"></canvas>
 <div id="markers"></div>
 <header class="top">
-  <form id="search" class="panel"><span class="logo">Z</span><input id="q" autocomplete="off" aria-label="Search"></form>
+  <form id="search" class="panel"><span class="logo"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h17L5 19h16M4 9h6m4 6h6"/></svg></span><input id="q" autocomplete="off" aria-label="Search"><button type="submit" aria-label="Search"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6"/></svg></button></form>
   <div id="status" class="panel chip"></div>
   <div id="recording" class="panel chip" hidden></div>
 </header>
 <nav class="side">
-  <button class="panel round" id="menuBtn" aria-label="Menu">⋯</button>
-  <button class="panel round" id="marksBtn" aria-label="Markers">📌</button>
-  <button class="panel round" id="spawnBtn" aria-label="Spawn">⭐</button>
-  <button class="panel round" id="zin" aria-label="Zoom in">+</button>
-  <button class="panel round" id="zout" aria-label="Zoom out">−</button>
+  <button class="panel round" id="menuBtn" aria-label="Menu"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg></button>
+  <button class="panel round" id="marksBtn" aria-label="Markers"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 0 1 14 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></button>
+  <button class="panel round" id="spawnBtn" aria-label="Spawn"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10"/></svg></button>
+  <button class="panel round" id="zin" aria-label="Zoom in"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg></button>
+  <button class="panel round" id="zout" aria-label="Zoom out"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button>
 </nav>
 <footer class="bottom">
   <button class="panel chip" id="playersBtn"></button>
-  <select class="panel chip" id="dim" aria-label="Dimension"></select>
+  <div class="dimension"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8 12 3l10 5-10 5L2 8Zm0 5 10 5 10-5M2 18l10 5 10-5"/></svg><select class="panel chip" id="dim" aria-label="Dimension"></select></div>
 </footer>
 <div id="scale"><i></i><span></span><small id="coords"></small></div>
 <div id="fps" class="panel chip" hidden></div>

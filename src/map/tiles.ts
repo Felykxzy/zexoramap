@@ -7,6 +7,7 @@ export interface Tile { img?: Picture; loadedAt: number; used: number; version: 
 export function createTiles(load: Loader, onChange: () => void, options: { parallel: number; cap: number; now?: () => number }) {
   const tiles = new Map<string, Tile>(), changed = new Map<string, string>();
   const now = options.now ?? (() => Date.now());
+  let paused = false;
   let wanted: string[] = [], running = 0;
 
   const get = (path: string) => tiles.get(path);
@@ -19,7 +20,8 @@ export function createTiles(load: Loader, onChange: () => void, options: { paral
 
   async function start(path: string, t: Tile) {
     const job = (t.job = new AbortController());
-    const timer = setTimeout(() => job.abort(), 20000);
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; job.abort(); }, 20000);
     const version = t.version;
     t.stale = false; running++;
     try {
@@ -30,13 +32,14 @@ export function createTiles(load: Loader, onChange: () => void, options: { paral
         if (t.version !== version) t.stale = true; // changed again while loading
       }
     } catch {
-      if (!job.signal.aborted) t.failedAt = now(); else t.stale = true;
+      if (t.job === job && (timedOut || !job.signal.aborted)) t.failedAt = now();
     }
     clearTimeout(timer);
     if (t.job === job) t.job = undefined;
-    running--; onChange(); pump();
+    running--; if (!paused && !job.signal.aborted) onChange(); pump();
   }
   function pump() {
+    if (paused) return;
     const time = now();
     for (const path of wanted) {
       if (running >= options.parallel) return;
@@ -46,11 +49,19 @@ export function createTiles(load: Loader, onChange: () => void, options: { paral
   }
 
   return {
-    get,
+    get, pump,
+    pause(value: boolean) {
+      paused = value;
+      if (!paused) { pump(); return; }
+      for (const t of tiles.values()) if (t.job) {
+        t.job.abort(); t.job = undefined; t.stale = true;
+      }
+    },
     /** Paths on screen, most important first. Downloads of anything else are cancelled. */
     want(paths: string[]) {
+      if (paths.length === wanted.length && paths.every((p, i) => wanted[i] === p)) { pump(); return; }
       const keep = new Set(paths), time = now();
-      for (const path of wanted) if (!keep.has(path)) { const t = tiles.get(path); if (t?.job) { t.job.abort(); t.job = undefined; } if (t && !t.img && !t.loads) tiles.delete(path); }
+      for (const path of wanted) if (!keep.has(path)) { const t = tiles.get(path); if (t?.job) { t.job.abort(); t.job = undefined; t.stale = true; } if (t && !t.img && !t.loads) tiles.delete(path); }
       wanted = paths;
       for (const path of paths) {
         let t = tiles.get(path);
@@ -64,6 +75,7 @@ export function createTiles(load: Loader, onChange: () => void, options: { paral
     /** A picture changed on the server. The old one stays visible until the new one arrives. */
     change(path: string, version: string) {
       changed.set(path, version);
+      if (changed.size > 4096) changed.delete(changed.keys().next().value!);
       const t = tiles.get(path); if (t) { t.version = version; t.stale = true; t.failedAt = 0; }
     },
     /** The server restarted or the world was replaced: recheck every tile of that world. */

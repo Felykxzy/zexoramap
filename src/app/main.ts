@@ -56,8 +56,9 @@ const loader: Loader = async (path, version, signal) => {
   if (!r.ok) throw new Error('status ' + r.status);
   return createImageBitmap(await r.blob());
 };
-const tiles = createTiles(loader, redraw, { parallel: 6, cap: touch ? 96 : 220 });
+const tiles = createTiles(loader, redraw, { parallel: touch ? 4 : 6, cap: touch ? 72 : 144 });
 
+tiles.pause(document.hidden);
 // ---------- camera ----------
 const canvas = $<HTMLCanvasElement>('#map'), g = canvas.getContext('2d', { alpha: false })!;
 let fling = { x: 0, y: 0, at: 0 }, zoomTarget: { ppb: number; sx: number; sy: number } | null = null;
@@ -141,7 +142,7 @@ function draw() {
 }
 
 // ---------- frame loop: runs only while something changes ----------
-let running = false, last = 0, frames = 0, counted = 0, busyUntil = 0;
+let running = false, last = 0, frames = 0, counted = 0;
 function wake() { if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
 function frame(now: number) {
   const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
@@ -165,7 +166,7 @@ function frame(now: number) {
   const walking = players.frame(now, width, height, ratio);
   if (`${view.x}/${view.z}` !== before) dirty = true;
   if (dirty) {
-    dirty = false; draw(); busyUntil = now + 200;
+    dirty = false; draw();
     marks.frame(width, height, ratio);
     const s = spawnOf(); spawnEl.hidden = !s || !show.marks;
     if (s) { const p = toScreen(view, width, height, s.x + .5, s.z + .5); spawnEl.style.transform = `translate(${Math.round(p.x * ratio) / ratio}px,${Math.round(p.y * ratio) / ratio}px)`; }
@@ -173,11 +174,11 @@ function frame(now: number) {
     $('#scale i').style.width = nice * view.ppb + 'px'; $('#scale span').textContent = `${nice} m`;
   }
   if (show.fps) { frames++; if (now - counted > 1000) { $('#fps').textContent = `${Math.round(frames * 1000 / (now - counted))} FPS`; frames = 0; counted = now; } }
-  if (show.fps || walking || flight || zoomTarget || fling.at || dirty || now < busyUntil) requestAnimationFrame(frame);
+  if (show.fps || walking || flight || zoomTarget || fling.at || dirty) requestAnimationFrame(frame);
   else running = false;
 }
 // Icon movement needs frames; a slow tick also refreshes old tiles.
-setInterval(() => { if (!document.hidden) redraw(); }, 5000);
+setInterval(tiles.pump, 5000);
 
 // ---------- server ----------
 let status: 'live' | 'offline' | 'error' | 'denied' | 'noapi' | 'wait' = api ? 'wait' : 'noapi', fails = 0, stateTimer = 0, changeTimer = 0;
@@ -200,14 +201,14 @@ async function pollState() {
       if (s.worlds.length && JSON.stringify(s.worlds) !== JSON.stringify(worlds)) { worlds = s.worlds; store.set('worlds', JSON.stringify(worlds)); fillWorlds(); renderSpawn(); redraw(); }
       const spawn = spawnOf();
       if (!placed && spawn) { placed = true; view.x = spawn.x + .5; view.z = spawn.z + .5; redraw(); }
-      status = s.online ? 'live' : 'offline'; fails = 0; players.set(s.players);
+      status = s.online ? 'live' : 'offline'; fails = 0; if (s.players.length || players.list.length || was !== status) players.set(s.players);
       if (s.online && was !== 'live' && was !== 'wait') tiles.retry();
     }
   } catch {
     // A single lost answer changes nothing; a longer silence hides players who may have left.
-    if (++fails > 2) { status = 'error'; players.set([]); }
+    if (++fails > 2) { status = 'error'; if (players.list.length) players.set([]); }
   }
-  asking = false; showStatus(); wake();
+  asking = false; if (was !== status) showStatus();
   const delay = status === 'live' ? (players.list.length ? 1500 : 5000) : fails ? Math.min(15000, 1500 * 2 ** (fails - 1)) : 15000;
   stateTimer = window.setTimeout(pollState, delay);
 }
@@ -232,11 +233,11 @@ async function pollChanges() {
     }
   } catch { /* next round */ }
   checking = false;
-  changeTimer = window.setTimeout(pollChanges, 5000);
+  changeTimer = window.setTimeout(pollChanges, status === 'offline' || status === 'error' ? 15000 : 5000);
 }
 const reconnect = () => { if (!api || document.hidden) return; fails = 0; tiles.retry(); void pollState(); void pollChanges(); void activity.load(); void marks.refresh(); };
 addEventListener('online', reconnect);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { reconnect(); redraw(); } });
+document.addEventListener('visibilitychange', () => { tiles.pause(document.hidden); if (!document.hidden) { reconnect(); redraw(); } else saveView(); });
 
 // ---------- menu ----------
 function renderMenu() {
@@ -254,12 +255,14 @@ function renderMenu() {
   const lang = el('select', { onchange: () => { setLang(lang.value); store.set('lang', lang.value); translate(); } }, ...LANGS.map(v => el('option', { value: v, textContent: { ru: 'Русский', uk: 'Українська', en: 'English' }[v] })));
   lang.value = getLang();
   menu.replaceChildren(
+    el('h4', { textContent: tr('Игроки', 'Гравці', 'Players') }),
     toggle('hearts', tr('Сердечки игроков', 'Серця гравців', 'Player hearts')), toggle('armor', tr('Броня', 'Броня', 'Armor')),
     toggle('coords', tr('Координаты', 'Координати', 'Coordinates')), toggle('height', tr('Высота игроков', 'Висота гравців', 'Player height')),
-    toggle('names', tr('Никнеймы', 'Нікнейми', 'Nicknames')), toggle('marks', tr('Метки', 'Мітки', 'Markers')),
+    toggle('names', tr('Никнеймы', 'Нікнейми', 'Nicknames')), el('h4', { textContent: tr('Карта', 'Мапа', 'Map') }), toggle('marks', tr('Метки', 'Мітки', 'Markers')),
+    toggle('chunks', tr('Границы чанков', 'Межі чанків', 'Chunk borders')),
+    el('h4', { textContent: tr('Активность', 'Активність', 'Activity') }),
     toggle('heat', tr('Тепловая карта', 'Теплова карта', 'Heat map')), toggle('routes', tr('Маршруты игроков', 'Маршрути гравців', 'Player routes')),
-    toggle('chunks', tr('Границы чанков', 'Межі чанків', 'Chunk borders')), toggle('fps', 'FPS'),
-    el('h4', { textContent: tr('Активность', 'Активність', 'Activity') }), el('div', { id: 'activity' }),
+    el('div', { id: 'activity' }), el('h4', { textContent: 'ZexoraMap · 4.1' }), toggle('fps', 'FPS'),
     el('label', { className: 'row' }, el('span', { textContent: tr('Язык', 'Мова', 'Language') }), lang),
     el('button', { className: 'row', textContent: tr('Во весь экран', 'На весь екран', 'Fullscreen'), hidden: !document.documentElement.requestFullscreen, onclick: () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) }));
   activity.panel(); void activity.status();
@@ -272,6 +275,10 @@ function fillWorlds() {
 }
 function translate() {
   $<HTMLInputElement>('#q').placeholder = tr('Поиск: 120 -340 или ник', 'Пошук: 120 -340 або нік', 'Search: 120 -340 or name');
+  for (const [id, label] of Object.entries({
+    menuBtn: tr('Настройки','Налаштування','Settings'), marksBtn: tr('Метки','Мітки','Markers'),
+    spawnBtn: tr('К спавну','До спавну','Go to spawn'), zin: tr('Приблизить','Наблизити','Zoom in'), zout: tr('Отдалить','Віддалити','Zoom out'),
+  })) { const b = $('#' + id); b.title = label; b.setAttribute('aria-label', label); }
   fillWorlds(); showStatus(); renderSpawn(); players.refresh(); marks.render(); renderMenu();
 }
 
@@ -324,6 +331,23 @@ addEventListener('resize', resize);
 $('#zin').onclick = () => zoomBy(1.6);
 $('#zout').onclick = () => zoomBy(1 / 1.6);
 $('#dim').onchange = e => { players.unfollow(); setWorld((e.target as HTMLSelectElement).value, true); };
+for (const box of document.querySelectorAll<HTMLElement>('.sheet')) {
+  let drag = -1, start = 0;
+  box.addEventListener('touchstart', e => { if (e.target === box && innerWidth <= 640 && e.touches[0].clientY - box.getBoundingClientRect().top < 26) e.preventDefault(); }, { passive: false });
+  box.addEventListener('pointerdown', e => {
+    if (e.target !== box || e.clientY - box.getBoundingClientRect().top > 26 || innerWidth > 640) return;
+    drag = e.pointerId; start = e.clientY; box.setPointerCapture(drag);
+  });
+  box.addEventListener('pointermove', e => {
+    if (drag === e.pointerId) box.style.translate = '0 ' + Math.max(0, e.clientY - start) + 'px';
+  });
+  box.addEventListener('lostpointercapture', e => {
+    if (drag !== e.pointerId) return;
+    if (parseFloat(box.style.translate.split(' ')[1] ?? '0') > 65) sheet(null);
+    box.style.translate = ''; drag = -1;
+  });
+}
+addEventListener('keydown', e => { if (e.key === 'Escape') { sheet(null); spawnCard.hidden = true; } });
 $('#menuBtn').onclick = () => { sheet($('#menu').hidden ? 'menu' : null); renderMenu(); };
 $('#playersBtn').onclick = () => { sheet($('#players').hidden ? 'players' : null); players.render(); };
 $('#marksBtn').onclick = () => marks.list();
@@ -335,10 +359,17 @@ $<HTMLFormElement>('#search').onsubmit = e => {
   input.blur();
 };
 
-setInterval(() => { if (placed) store.set('view4', JSON.stringify({ ...view, world })); }, 2000);
+let savedView = '';
+function saveView() {
+  if (!placed) return;
+  const next = JSON.stringify({ ...view, world });
+  if (savedView !== next) { savedView = next; store.set('view4', next); }
+}
+setInterval(() => { if (!document.hidden) saveView(); }, 2000);
+addEventListener('pagehide', saveView);
 // A screen moved between monitors can change its pixel density without changing size.
 let density = devicePixelRatio;
-setInterval(() => { if (devicePixelRatio !== density) { density = devicePixelRatio; resize(); } }, 2000);
+setInterval(() => { if (!document.hidden && devicePixelRatio !== density) { density = devicePixelRatio; resize(); } }, 2000);
 resize(); applyShow(); translate();
 if (api) { void pollState(); void pollChanges(); void activity.load(); void activity.status(); setInterval(() => { if (!document.hidden) void activity.status(); }, 60000); }
 (window as unknown as { zx: object }).zx = { view, tiles, players, get world() { return world; }, get running() { return running; } };
