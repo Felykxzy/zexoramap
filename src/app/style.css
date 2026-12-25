@@ -187,3 +187,18 @@ body:has(#menu:not([hidden])) #menuBtn,body:has(#marklist:not([hidden])) #marksB
 @media(max-width:380px){#playersBtn:before{display:none}#playersBtn{padding:0 7px}#dim{padding-left:29px;padding-right:23px}.dimension svg{left:6px}#status{font-size:10px;padding:0 8px}#recording{top:89px;right:auto;left:0}}
 /* Keep menu taps and scrolling native without double-tap page zoom. */
 .top,.side,.bottom,.sheet,button,select,input,textarea{touch-action:manipulation}
+
+/* In-map dimension switcher */
+.bottom{z-index:4}
+#dim{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dim[aria-expanded=true]{background:#ad8aff21}
+.dimension:has(#dim[aria-expanded=true]):after{transform:translateY(2px) rotate(225deg)}
+#worldPicker{position:absolute;right:-4px;bottom:calc(100% + 14px);width:min(212px,68vw);max-height:calc(100dvh - 110px);overflow:auto;overscroll-behavior:contain;padding:6px;background:rgba(21,19,36,.98);border-radius:19px}
+#worldPicker button{display:flex;align-items:center;gap:12px;width:100%;padding:0 12px;min-height:48px;border-radius:13px;text-align:left;font-weight:550;outline-offset:-2px}
+#worldPicker button:before{content:'';width:19px;height:19px;border-radius:5px;flex:none;background:linear-gradient(#81db75 0 32%,#a87350 32% 68%,#815439 68%);box-shadow:inset 0 1px 1px #ffffff4a,inset -4px -3px #0002}
+#worldPicker [data-world=minecraft_the_nether]:before{background:linear-gradient(#ff9959 0 25%,#cc5041 25% 63%,#832f3a 63%)}
+#worldPicker [data-world=minecraft_the_end]:before{background:linear-gradient(#fff2ac 0 32%,#c895f5 32% 65%,#7951ab 65%)}
+#worldPicker button[aria-pressed=true]{background:#a785ff29;color:#e6daff}
+#worldPicker button[aria-pressed=true]:after{content:'';margin-left:auto;width:6px;height:11px;border:solid var(--iris);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+@media(hover:hover){#worldPicker button:hover{background:#ffffff16}}
+@media(prefers-reduced-motion:no-preference){#worldPicker{animation:in .16s ease-out}}

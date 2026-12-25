@@ -72,7 +72,7 @@ function zoomBy(factor: number, sx = innerWidth / 2, sy = innerHeight / 2) {
 function setWorld(name: string, recentre = false) {
   if (name === world || !DIMENSIONS[name]) return;
   world = name; stop(); tiles.leave(`/tiles/${name}/`);
-  $<HTMLSelectElement>('#dim').value = name;
+  fillWorlds();
   const s = current()?.spawn;
   if (recentre) { players.unfollow(); view.x = s ? s.x + .5 : 0; view.z = s ? s.z + .5 : 0; }
   spawnCard.hidden = true; marks.render(); void activity.load(); redraw();
@@ -268,11 +268,46 @@ function renderMenu() {
   activity.panel(); void activity.status();
 }
 const applyShow = () => { $('#coords').hidden = !show.coords; $('#fps').hidden = !show.fps; };
-function fillWorlds() {
-  const sel = $<HTMLSelectElement>('#dim');
-  sel.replaceChildren(...worlds.filter(w => DIMENSIONS[w.name]).map(w => el('option', { value: w.name, textContent: DIMENSIONS[w.name]() })));
-  sel.value = world;
+const dimButton = $<HTMLButtonElement>('#dim'), picker = $('#worldPicker');
+function closePicker(focus = false) {
+  picker.hidden = true;
+  dimButton.setAttribute('aria-expanded', 'false');
+  if (focus) dimButton.focus({ preventScroll: true });
 }
+function fillWorlds() {
+  const title = tr('Выбрать мир', 'Обрати світ', 'Choose dimension');
+  dimButton.textContent = DIMENSIONS[world]?.() ?? world;
+  dimButton.title = title;
+  picker.setAttribute('aria-label', title);
+  picker.replaceChildren(...worlds.filter(w => DIMENSIONS[w.name]).map(({ name }) => {
+    const button = el('button', { textContent: DIMENSIONS[name](), onclick: () => {
+      closePicker(true);
+      if (name !== world) setWorld(name, true);
+    } });
+    button.dataset.world = name;
+    button.setAttribute('aria-pressed', String(world === name));
+    return button;
+  }));
+}
+dimButton.onclick = () => {
+  if (!picker.hidden) return closePicker();
+  sheet(null); spawnCard.hidden = true;
+  picker.hidden = false;
+  dimButton.setAttribute('aria-expanded', 'true');
+  picker.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+};
+const dismissWorlds = (e: Event) => {
+  if (!picker.hidden && e.target instanceof Node && !dimButton.parentElement?.contains(e.target)) closePicker();
+};
+document.addEventListener('pointerdown', dismissWorlds, true);
+document.addEventListener('focusin', dismissWorlds);
+picker.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  e.preventDefault();
+  const items = [...picker.querySelectorAll('button')];
+  const i = items.findIndex(b => b === document.activeElement);
+  items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+});
 function translate() {
   $<HTMLInputElement>('#q').placeholder = tr('Поиск: 120 -340 или ник', 'Пошук: 120 -340 або нік', 'Search: 120 -340 or name');
   for (const [id, label] of Object.entries({
@@ -329,7 +364,6 @@ addEventListener('wheel', e => { if (!onMap(e.target)) return; e.preventDefault(
 addEventListener('resize', resize);
 $('#zin').onclick = () => zoomBy(1.6);
 $('#zout').onclick = () => zoomBy(1 / 1.6);
-$('#dim').onchange = e => { players.unfollow(); setWorld((e.target as HTMLSelectElement).value, true); };
 for (const box of document.querySelectorAll<HTMLElement>('.sheet')) {
   let drag = -1, start = 0;
   box.addEventListener('touchstart', e => { if (e.target === box && innerWidth <= 640 && e.touches[0].clientY - box.getBoundingClientRect().top < 26) e.preventDefault(); }, { passive: false });
@@ -346,7 +380,7 @@ for (const box of document.querySelectorAll<HTMLElement>('.sheet')) {
     box.style.translate = ''; drag = -1;
   });
 }
-addEventListener('keydown', e => { if (e.key === 'Escape') { sheet(null); spawnCard.hidden = true; } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (!picker.hidden) closePicker(true); sheet(null); spawnCard.hidden = true; } });
 $('#menuBtn').onclick = () => { sheet($('#menu').hidden ? 'menu' : null); renderMenu(); };
 $('#playersBtn').onclick = () => { sheet($('#players').hidden ? 'players' : null); players.render(); };
 $('#marksBtn').onclick = () => marks.list();
