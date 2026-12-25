@@ -185,3 +185,5 @@ body:has(#menu:not([hidden])) #menuBtn,body:has(#marklist:not([hidden])) #marksB
 }
 @media(prefers-reduced-motion:reduce){.sheet,.mark b{animation:none}*{transition:none!important}}
 @media(max-width:380px){#playersBtn:before{display:none}#playersBtn{padding:0 7px}#dim{padding-left:29px;padding-right:23px}.dimension svg{left:6px}#status{font-size:10px;padding:0 8px}#recording{top:89px;right:auto;left:0}}
+/* Keep menu taps and scrolling native without double-tap page zoom. */
+.top,.side,.bottom,.sheet,button,select,input,textarea{touch-action:manipulation}

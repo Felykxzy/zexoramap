@@ -64,7 +64,7 @@ const canvas = $<HTMLCanvasElement>('#map'), g = canvas.getContext('2d', { alpha
 let fling = { x: 0, y: 0, at: 0 }, zoomTarget: { ppb: number; sx: number; sy: number } | null = null;
 let flight: { from: View; to: View; start: number } | null = null;
 const stop = () => { flight = null; zoomTarget = null; fling.at = 0; };
-function fly(x: number, z: number) { stop(); placed = true; flight = { from: { ...view }, to: { x, z, ppb: Math.max(view.ppb, 3) }, start: performance.now() }; wake(); }
+function fly(x: number, z: number) { stop(); placed = true; flight = { from: { ...view }, to: { x, z, ppb: view.ppb }, start: performance.now() }; wake(); }
 function zoomBy(factor: number, sx = innerWidth / 2, sy = innerHeight / 2) {
   flight = null; fling.at = 0; placed = true;
   zoomTarget = { ppb: clampPpb((zoomTarget?.ppb ?? view.ppb) * factor), sx, sy }; wake();
@@ -148,7 +148,7 @@ function frame(now: number) {
   const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
   if (flight) {
     const p = Math.min(1, Math.max(0, (now - flight.start) / 600)), k = 1 - (1 - p) ** 3, { from, to } = flight;
-    view.x = from.x + (to.x - from.x) * k; view.z = from.z + (to.z - from.z) * k; view.ppb = from.ppb * (to.ppb / from.ppb) ** k; dirty = true;
+    view.x = from.x + (to.x - from.x) * k; view.z = from.z + (to.z - from.z) * k; dirty = true;
     if (p === 1) flight = null;
   }
   if (zoomTarget) {
@@ -326,7 +326,6 @@ for (const type of ['pointerup', 'pointercancel']) addEventListener(type, ev => 
   if (pointers.delete(e.pointerId)) { starts.delete(e.pointerId); if (e.timeStamp - fling.at > 80 || type !== 'pointerup' || pointers.size) fling.at = 0; wake(); }
 });
 addEventListener('wheel', e => { if (!onMap(e.target)) return; e.preventDefault(); zoomBy(Math.exp(-Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 30 : 1))) * .003), e.clientX, e.clientY); }, { passive: false });
-canvas.addEventListener('dblclick', e => zoomBy(2, e.clientX, e.clientY));
 addEventListener('resize', resize);
 $('#zin').onclick = () => zoomBy(1.6);
 $('#zout').onclick = () => zoomBy(1 / 1.6);
