@@ -1,4 +1,4 @@
-export interface Config { source?: string; api?: string }
+export interface Config { source?: string; api?: string; terrain?: string }
 let config: Config = {};
 try { config = await (await fetch('./config.json', { cache: 'no-cache' })).json(); } catch { /* demo only */ }
 // The real server map by default; ?demo opens the artificial 3D demo world.
