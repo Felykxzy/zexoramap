@@ -202,7 +202,7 @@ export function start(config: Config) {
         }
       } catch { /* next round */ }
     }
-    setTimeout(pollChanges, 10000);
+    setTimeout(pollChanges, 5000);
   }
 
   // ---------- players ----------
