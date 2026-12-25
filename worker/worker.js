@@ -197,18 +197,70 @@ async function allowed(env, req) {
   return a.reduce((d, v, i) => d | (v ^ b[i]), 0) === 0;
 }
 
+// ---------- shared markers ----------
+const CATS = ['spawn', 'home', 'farm', 'village', 'portal', 'mine', 'base', 'other'];
+const enc = s => new TextEncoder().encode(s);
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc(s)));
+const sign = async (env, exp) => hex(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', enc(env.ADMIN_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), enc('admin.' + exp)));
+async function isAdmin(env, req) {
+  const [exp, sig] = (req.headers.get('Authorization') ?? '').replace('Bearer ', '').split('.');
+  return !!env.ADMIN_KEY && Number(exp) > Date.now() && (await sha(sig ?? '')) === (await sha(await sign(env, exp)));
+}
+async function marksDb(env) {
+  const d = await db(env);
+  await d.prepare('CREATE TABLE IF NOT EXISTS marks (id TEXT PRIMARY KEY, world TEXT NOT NULL, x INTEGER NOT NULL, z INTEGER NOT NULL, name TEXT NOT NULL, note TEXT NOT NULL, cat TEXT NOT NULL, color TEXT NOT NULL, icon TEXT NOT NULL, spawn INTEGER NOT NULL)').run();
+  return d;
+}
+function clean(b) {
+  const name = String(b?.name ?? '').trim().slice(0, 40), x = Math.round(b?.x), z = Math.round(b?.z);
+  if (!name || !WORLD.test(b.world) || !CATS.includes(b.cat) || !/^#[0-9a-f]{6}$/i.test(b.color) || num(x) === undefined || num(z) === undefined) return null;
+  return [b.world, x, z, name, String(b.note ?? '').trim().slice(0, 300), b.cat, b.color, String(b.icon ?? '📍').slice(0, 8), b.spawn ? 1 : 0];
+}
+async function marksApi(env, req, path, reply) {
+  if (path === '/api/login') {
+    if (req.method !== 'POST') return reply({ error: 'method' }, 405);
+    if (!env.ADMIN_KEY) return reply({ error: 'not configured' }, 503);
+    const k = 'fail:' + (req.headers.get('CF-Connecting-IP') ?? '?'), row = await kvGet(env, k);
+    const fails = row && Date.now() - row.t < 900000 ? Number(row.v) : 0;
+    if (fails >= 8) return reply({ error: 'too many attempts' }, 429);
+    const body = await req.json().catch(() => null);
+    if ((await sha(String(body?.password ?? ''))) !== (await sha(env.ADMIN_KEY))) { await kvPut(env, k, String(fails + 1)); return reply({ error: 'password' }, 403); }
+    const exp = Date.now() + 30 * 86400000;
+    return reply({ token: `${exp}.${await sign(env, exp)}` });
+  }
+  const id = path.slice('/api/marks/'.length), d = await marksDb(env);
+  if (req.method === 'GET' && path === '/api/marks') return reply({ marks: (await d.prepare('SELECT * FROM marks ORDER BY name').all()).results });
+  if (!(await isAdmin(env, req))) return reply({ error: 'admin only' }, 403);
+  if (req.method === 'DELETE' && id) { await d.prepare('DELETE FROM marks WHERE id = ?1').bind(id).run(); return reply({ ok: true }); }
+  const create = req.method === 'POST' && path === '/api/marks';
+  if (!create && !(req.method === 'PUT' && id)) return reply({ error: 'method' }, 405);
+  const text = await req.text(); let body = null;
+  if (text.length < 4000) try { body = JSON.parse(text); } catch { /* rejected below */ }
+  const v = body && clean(body);
+  if (!v) return reply({ error: 'bad marker' }, 400);
+  if (create && (await d.prepare('SELECT COUNT(*) AS n FROM marks').first()).n >= 500) return reply({ error: 'limit' }, 409);
+  if (!create && !(await d.prepare('SELECT id FROM marks WHERE id = ?1').bind(id).first())) return reply({ error: 'not found' }, 404);
+  const key = create ? crypto.randomUUID() : id;
+  // One chosen spawn per world. The Minecraft spawn itself is never touched.
+  if (v[8]) await d.prepare('UPDATE marks SET spawn = 0 WHERE world = ?1').bind(v[0]).run();
+  await d.prepare('INSERT OR REPLACE INTO marks (id, world, x, z, name, note, cat, color, icon, spawn) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)').bind(key, ...v).run();
+  return reply({ id: key });
+}
+
 export default {
   async fetch(req, env) {
     const headers = {
-      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'X-View-Key', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Origin',
+      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'X-View-Key, Authorization, Content-Type', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Origin',
     };
     const reply = (data, status = 200) => Response.json(data, { status, headers });
     try {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
-      if (req.method !== 'GET') return reply({ error: 'method' }, 405);
       const url = new URL(req.url);
       if (!(await allowed(env, req))) return reply({ error: 'unauthorized' }, 401);
+      if (url.pathname === '/api/login' || /^\/api\/marks(\/[0-9a-f-]{36})?$/.test(url.pathname)) return await marksApi(env, req, url.pathname, reply);
+      if (req.method !== 'GET') return reply({ error: 'method' }, 405);
       if (url.pathname === '/api/state') return reply(await state(env));
       if (url.pathname === '/api/check') return reply(await check(env));
       if (url.pathname === '/api/changes') { const c = await changes(env, url); return c ? reply(c) : reply({ error: 'world' }, 400); }
