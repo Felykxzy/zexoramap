@@ -10,6 +10,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       VIEW_KEY: ${{ secrets.VIEW_KEY }}
+      ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,3 +20,4 @@ jobs:
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::Add the CLOUDFLARE_API_TOKEN secret first (see README)"; exit 0; fi
           npx --yes wrangler@4 deploy
           if [ -n "$VIEW_KEY" ]; then printf '%s' "$VIEW_KEY" | npx --yes wrangler@4 secret put VIEW_KEY; fi
+          if [ -n "$ADMIN_PASSWORD" ]; then printf '%s' "$ADMIN_PASSWORD" | npx --yes wrangler@4 secret put ADMIN_KEY; fi
