@@ -22,15 +22,6 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm test
-      - name: World data (release "map" if present, otherwise the labelled demo)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release download map --pattern zexora-data.zip --dir "$RUNNER_TEMP"; then
-            mkdir -p public/data && unzip -q "$RUNNER_TEMP/zexora-data.zip" -d public/data
-          else
-            npm run demo
-          fi
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }

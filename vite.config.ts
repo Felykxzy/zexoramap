@@ -1,1 +1,1 @@
-import {defineConfig} from 'vite';export default defineConfig({base:'./',worker:{format:'es'}});
+export default {base:'./',build:{target:'es2022'}};

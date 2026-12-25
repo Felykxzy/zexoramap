@@ -11,24 +11,29 @@
 <canvas id="map"></canvas>
 <div id="markers"></div>
 <header class="top">
-  <form id="search" class="panel"><span class="logo">Z</span><input id="q" autocomplete="off" data-ph="search"></form>
+  <form id="search" class="panel"><span class="logo">Z</span><input id="q" autocomplete="off" aria-label="Search"></form>
   <div id="status" class="panel chip"></div>
+  <div id="recording" class="panel chip" hidden></div>
 </header>
 <nav class="side">
-  <button class="panel round" id="menuBtn">⋯</button>
-  <button class="panel round" id="compass"><svg viewBox="0 0 24 24"><path d="M12 2l4 10H8z" fill="#ff5d5d"/><path d="M12 22L8 12h8z" fill="#8b949e"/></svg></button>
-  <button class="panel round" id="zin">+</button>
-  <button class="panel round" id="zout">−</button>
+  <button class="panel round" id="menuBtn" aria-label="Menu">⋯</button>
+  <button class="panel round" id="marksBtn" aria-label="Markers">📌</button>
+  <button class="panel round" id="spawnBtn" aria-label="Spawn">⭐</button>
+  <button class="panel round" id="zin" aria-label="Zoom in">+</button>
+  <button class="panel round" id="zout" aria-label="Zoom out">−</button>
 </nav>
 <footer class="bottom">
   <button class="panel chip" id="playersBtn"></button>
-  <div class="panel seg" id="modes"><button data-mode="2d">2D</button><button data-mode="3d">2.5D</button><button data-mode="solid">3D</button></div>
-  <select class="panel chip" id="dim"></select>
+  <select class="panel chip" id="dim" aria-label="Dimension"></select>
 </footer>
 <div id="scale"><i></i><span></span><small id="coords"></small></div>
+<div id="fps" class="panel chip" hidden></div>
+<div id="toast" class="panel chip" hidden></div>
 <aside id="players" class="panel sheet" hidden></aside>
+<aside id="card" class="panel sheet" hidden></aside>
+<aside id="marklist" class="panel sheet" hidden></aside>
+<aside id="markform" class="panel sheet" hidden></aside>
 <aside id="menu" class="panel sheet" hidden></aside>
-<div id="banner" class="panel chip" hidden></div>
-<script type="module" src="/src/app/boot.ts"></script>
+<script type="module" src="/src/app/main.ts"></script>
 </body>
 </html>

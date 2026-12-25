@@ -5,7 +5,7 @@ const WORLD = /^minecraft_(overworld|the_nether|the_end)$/;
 const TILE = /^\/tiles\/(minecraft_[a-z_]+)\/(\d)\/(-?\d{1,6})_(-?\d{1,6})\.png$/;
 const MAX_TILE = 1_900_000, MAX_STORED = 2500;
 const mem = new Map();
-const ready = new WeakSet();
+const ready = new WeakSet(), migrated = new WeakSet();
 
 async function db(env) {
   if (!ready.has(env.DB)) {
@@ -82,7 +82,7 @@ export async function state(env) {
   const worlds = [];
   for (const w of (settings.data?.worlds ?? []).filter(w => WORLD.test(w.name)).sort((a, b) => a.order - b.order)) {
     const s = (await json(env, `/tiles/${w.name}/settings.json`, 60000, isWorld)).data;
-    worlds.push({ name: w.name, zoom: Math.min(8, s?.zoom?.max ?? 3), spawn: { x: num(s?.spawn?.x) ?? 0, z: num(s?.spawn?.z) ?? 0 } });
+    worlds.push({ name: w.name, zoom: Math.min(8, s?.zoom?.max ?? 3), spawn: num(s?.spawn?.x) === undefined || num(s?.spawn?.z) === undefined ? null : { x: s.spawn.x, z: s.spawn.z } });
   }
   // Never show stale positions as live ones.
   const list = players.online ? players.data.players.slice(0, 100) : [];
@@ -123,7 +123,10 @@ export async function tile(env, path, version) {
     if (!r.ok) throw new Error('status ' + r.status);
     const body = new Uint8Array(await r.arrayBuffer());
     // squaremap answers a missing tile with an empty 200.
-    if (!body.length) return row ? { body: stored } : { empty: true };
+    if (!body.length) {
+      if (row) await d.prepare('DELETE FROM tiles WHERE k = ?1').bind(path).run();
+      return { empty: true };
+    }
     if (!isPng(body)) throw new Error('not a picture');
     if (body.length <= MAX_TILE) {
       await d.prepare('INSERT INTO tiles (k, body, etag, v, t) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(k) DO UPDATE SET body = ?2, etag = ?3, v = ?4, t = ?5')
@@ -210,11 +213,18 @@ async function isAdmin(env, req) {
 async function marksDb(env) {
   const d = await db(env);
   await d.prepare('CREATE TABLE IF NOT EXISTS marks (id TEXT PRIMARY KEY, world TEXT NOT NULL, x INTEGER NOT NULL, z INTEGER NOT NULL, name TEXT NOT NULL, note TEXT NOT NULL, cat TEXT NOT NULL, color TEXT NOT NULL, icon TEXT NOT NULL, spawn INTEGER NOT NULL)').run();
+  // Migration: one new optional column. The previous Worker ignores it, so rolling back is safe.
+  if (!migrated.has(env.DB)) {
+    const columns = (await d.prepare("SELECT name FROM pragma_table_info('marks')").all()).results;
+    if (!columns.some(c => c.name === 'y')) await d.prepare('ALTER TABLE marks ADD COLUMN y INTEGER').run().catch(e => { if (!/duplicate column/i.test(String(e))) throw e; });
+    migrated.add(env.DB);
+  }
   return d;
 }
+const height = v => (v === null || v === undefined || v === '' ? null : Number.isFinite(Number(v)) && Math.abs(Number(v)) <= 4096 ? Math.round(Number(v)) : undefined);
 function clean(b) {
   const name = String(b?.name ?? '').trim().slice(0, 40), x = Math.round(b?.x), z = Math.round(b?.z);
-  if (!name || !WORLD.test(b.world) || !CATS.includes(b.cat) || !/^#[0-9a-f]{6}$/i.test(b.color) || num(x) === undefined || num(z) === undefined) return null;
+  if (!name || height(b.y) === undefined || !WORLD.test(b.world) || !CATS.includes(b.cat) || !/^#[0-9a-f]{6}$/i.test(b.color) || num(x) === undefined || num(z) === undefined) return null;
   return [b.world, x, z, name, String(b.note ?? '').trim().slice(0, 300), b.cat, b.color, String(b.icon ?? '📍').slice(0, 8), b.spawn ? 1 : 0];
 }
 async function marksApi(env, req, path, reply) {
@@ -240,16 +250,98 @@ async function marksApi(env, req, path, reply) {
   const v = body && clean(body);
   if (!v) return reply({ error: 'bad marker' }, 400);
   if (create && (await d.prepare('SELECT COUNT(*) AS n FROM marks').first()).n >= 500) return reply({ error: 'limit' }, 409);
-  if (!create && !(await d.prepare('SELECT id FROM marks WHERE id = ?1').bind(id).first())) return reply({ error: 'not found' }, 404);
+  const old = create ? null : await d.prepare('SELECT y FROM marks WHERE id = ?1').bind(id).first();
+  if (!create && !old) return reply({ error: 'not found' }, 404);
+  // An older page does not send y at all: keep the stored height then.
+  const y = 'y' in body ? height(body.y) : old?.y ?? null;
   const key = create ? crypto.randomUUID() : id;
   // One chosen spawn per world. The Minecraft spawn itself is never touched.
   if (v[8]) await d.prepare('UPDATE marks SET spawn = 0 WHERE world = ?1').bind(v[0]).run();
-  await d.prepare('INSERT OR REPLACE INTO marks (id, world, x, z, name, note, cat, color, icon, spawn) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)').bind(key, ...v).run();
+  await d.prepare('INSERT OR REPLACE INTO marks (id, world, x, z, name, note, cat, color, icon, spawn, y) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)').bind(key, ...v, y).run();
   return reply({ id: key });
 }
 
+// ---------- movement history (off until an admin turns it on) ----------
+const STEP = 15000, KEEP = 7 * 86400000, MAX_ROWS = 50000, MAX_ANSWER = 6000;
+const sampled = new WeakMap(), flags = new WeakMap();
+async function historyDb(env) {
+  const d = await db(env);
+  await d.batch([
+    d.prepare('CREATE TABLE IF NOT EXISTS history (t INTEGER NOT NULL, seen INTEGER NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, world TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, z INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (id, t))'),
+    d.prepare('CREATE INDEX IF NOT EXISTS history_time ON history (world, seen)'),
+  ]);
+  return d;
+}
+async function recording(env) {
+  if (env.HIDE_COORDS === 'true') return false;
+  const hit = flags.get(env.DB);
+  if (hit && Date.now() - hit.at < 30000) return hit.on;
+  const on = (await kvGet(env, 'history:on'))?.v === '1';
+  flags.set(env.DB, { on, at: Date.now() });
+  return on;
+}
+/** Stores where players are. Standing still grows one row instead of adding new ones. */
+export async function record(env, players, now = Date.now()) {
+  if (now - (sampled.get(env.DB) ?? 0) < STEP || !(await recording(env))) return 0;
+  sampled.set(env.DB, now);
+  const d = await historyDb(env);
+  let written = 0;
+  for (const p of players) {
+    if (p.x === undefined || p.y === undefined || p.z === undefined) continue;
+    // Positions are kept to a 4 block grid.
+    const x = Math.floor(p.x / 4) * 4, y = Math.floor(p.y / 4) * 4, z = Math.floor(p.z / 4) * 4;
+    const last = await d.prepare('SELECT t, seen, world, x, y, z FROM history WHERE id = ?1 ORDER BY t DESC LIMIT 1').bind(p.uuid).first();
+    if (last && now - last.seen < STEP - 1000) continue;
+    if (last && last.world === p.world && last.x === x && last.y === y && last.z === z && now - last.seen < 120000 && now - last.t < 600000)
+      await d.prepare('UPDATE history SET seen = ?3, n = n + 1 WHERE id = ?1 AND t = ?2').bind(p.uuid, last.t, now).run();
+    else await d.prepare('INSERT OR IGNORE INTO history (t, seen, id, name, world, x, y, z, n) VALUES (?1, ?1, ?2, ?3, ?4, ?5, ?6, ?7, 1)').bind(now, p.uuid, p.name, p.world, x, y, z).run();
+    written++;
+  }
+  return written;
+}
+export async function prune(env, now = Date.now()) {
+  const d = await historyDb(env);
+  await d.prepare('DELETE FROM history WHERE seen < ?1').bind(now - KEEP).run();
+  await d.prepare('DELETE FROM history WHERE rowid IN (SELECT rowid FROM history ORDER BY seen DESC LIMIT -1 OFFSET ?1)').bind(MAX_ROWS).run();
+}
+async function historyApi(env, req, url, reply) {
+  const path = url.pathname;
+  if (req.method === 'GET' && path === '/api/history/status') return reply({ enabled: await recording(env) });
+  if (req.method === 'GET' && path === '/api/history') {
+    const world = url.searchParams.get('world') ?? '';
+    if (!WORLD.test(world)) return reply({ error: 'world' }, 400);
+    if (env.HIDE_COORDS === 'true') return reply({ enabled: false, samples: [], players: [] });
+    const span = { hour: 3600000, day: 86400000, week: KEEP }[url.searchParams.get('period')] ?? 86400000;
+    const bound = (name, fallback) => { const v = url.searchParams.get(name); return v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : fallback; };
+    const d = await historyDb(env), since = Date.now() - span;
+    const player = (url.searchParams.get('player') ?? '').slice(0, 40);
+    const rows = (await d.prepare('SELECT t, id, name, world, x, y, z, n FROM history WHERE world = ?1 AND seen >= ?2 AND (?3 = \'\' OR id = ?3) AND y >= ?4 AND y <= ?5 ORDER BY seen DESC LIMIT ?6')
+      .bind(world, since, player, bound('ymin', -100000), bound('ymax', 100000), MAX_ANSWER).all()).results;
+    const players = (await d.prepare('SELECT id, max(name) AS name FROM history WHERE world = ?1 AND seen >= ?2 GROUP BY id ORDER BY name LIMIT 200').bind(world, since).all()).results;
+    return reply({ enabled: await recording(env), samples: rows, players });
+  }
+  if (!(await isAdmin(env, req))) return reply({ error: 'admin only' }, 403);
+  if (req.method === 'POST' && path === '/api/history/config') {
+    const body = await req.json().catch(() => null), on = body?.enabled === true;
+    if (on && body.notified !== true) return reply({ error: 'players must be told first' }, 400);
+    if (on && env.HIDE_COORDS === 'true') return reply({ error: 'coordinates are hidden' }, 409);
+    await kvPut(env, 'history:on', on ? '1' : '0'); flags.set(env.DB, { on, at: Date.now() });
+    if (on) await historyDb(env);
+    return reply({ enabled: on });
+  }
+  if (req.method === 'DELETE' && path === '/api/history') { const d = await historyDb(env); await d.prepare('DELETE FROM history').run(); return reply({ ok: true }); }
+  return reply({ error: 'method' }, 405);
+}
+
+/** Runs every minute. The map copy and cleanup keep their old five minute rhythm. */
+export async function tick(env, time) {
+  // Nothing extra is asked of the Minecraft server while recording is off.
+  if (await recording(env)) { const s = await state(env); if (s.online) await record(env, s.players); }
+  if (new Date(time).getUTCMinutes() % 5 === 0) { await mirror(env); await prune(env); }
+}
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const headers = {
       'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'X-View-Key, Authorization, Content-Type', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Origin',
@@ -260,15 +352,25 @@ export default {
       const url = new URL(req.url);
       if (!(await allowed(env, req))) return reply({ error: 'unauthorized' }, 401);
       if (url.pathname === '/api/login' || /^\/api\/marks(\/[0-9a-f-]{36})?$/.test(url.pathname)) return await marksApi(env, req, url.pathname, reply);
+      if (/^\/api\/history(\/(status|config))?$/.test(url.pathname)) return await historyApi(env, req, url, reply);
       if (req.method !== 'GET') return reply({ error: 'method' }, 405);
-      if (url.pathname === '/api/state') return reply(await state(env));
+      if (url.pathname === '/api/state') {
+        const s = await state(env);
+        // Only live positions, taken from the same request the visitor needed anyway.
+        if (s.online && s.players.length) { const job = record(env, s.players).catch(e => console.error(e)); if (ctx?.waitUntil) ctx.waitUntil(job); else await job; }
+        return reply(s);
+      }
       if (url.pathname === '/api/check') return reply(await check(env));
       if (url.pathname === '/api/changes') { const c = await changes(env, url); return c ? reply(c) : reply({ error: 'world' }, 400); }
       const m = TILE.exec(url.pathname);
       if (m && WORLD.test(m[1])) {
         const v = url.searchParams.get('v') ?? '';
         const res = await tile(env, url.pathname, /^[a-z0-9.-]{0,40}$/i.test(v) ? v : '');
-        if (res.body) return new Response(res.body, { headers: { ...headers, 'Content-Type': 'image/png' } });
+        if (res.body) {
+          const etag = `"${hex(await crypto.subtle.digest('SHA-1', res.body))}"`;
+          const h = { ...headers, 'Content-Type': 'image/png', ETag: etag, 'Cache-Control': 'private, no-cache', Vary: 'Origin, X-View-Key' };
+          return req.headers.get('If-None-Match') === etag ? new Response(null, { status: 304, headers: h }) : new Response(res.body, { headers: h });
+        }
         return new Response(null, { status: res.empty ? 204 : 503, headers });
       }
       return reply({ error: 'not found' }, 404);
@@ -277,7 +379,7 @@ export default {
       return reply({ error: 'server error' }, 500);
     }
   },
-  async scheduled(_event, env, ctx) {
-    ctx.waitUntil(mirror(env));
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(tick(env, event?.scheduledTime ?? Date.now()));
   },
 };

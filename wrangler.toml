@@ -14,4 +14,4 @@ database_name = "zexoramap"
 database_id = "e64595c9-9bed-492d-8599-e79da45f47be"
 
 [triggers]
-crons = ["*/5 * * * *"]
+crons = ["* * * * *"]
