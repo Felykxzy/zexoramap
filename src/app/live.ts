@@ -5,6 +5,8 @@ import type { Config } from './boot.ts';
 import { head, type PlayerData } from './players.ts';
 import { select, QUALITY, type Quality } from './lod.ts';
 import { createGL } from './gl.ts';
+import { createTerrain, type TileFn } from '../terrain3d/view.ts';
+import { belowSurface } from '../terrain3d/core.ts';
 import { setupMarks } from './marks.ts';
 import { t, setLang, getLang, LANGS, type Key } from './i18n.ts';
 
@@ -33,10 +35,12 @@ export function start(config: Config) {
 
   // ---------- camera ----------
   const cam: Cam = { tilt: 0, bearing: 0, dist: innerHeight * 2.5 };
-  let mode3d = false, turn = 0;
+  let mode3d = false, solid = false, turn = 0, ground = 64;
+  const view3 = () => ({ ...view, y: ground, bearing: cam.bearing, tilt: cam.tilt, dist: cam.dist, w: innerWidth, h: innerHeight });
+  const is3d = () => solid && !!terrain && world === 'minecraft_overworld';
   const offset = (px: number, py: number) => toGround(cam, px - innerWidth / 2, py - innerHeight / 2);
-  const locate = (px: number, py: number) => { const [dx, dy] = offset(px, py); return { x: view.x + dx / view.ppb, z: view.z + dy / view.ppb }; };
-  const project = (x: number, z: number) => { const p = toScreen(cam, (x - view.x) * view.ppb, (z - view.z) * view.ppb); return { ...p, x: p.x + innerWidth / 2, y: p.y + innerHeight / 2 }; };
+  const locate = (px: number, py: number) => { if (is3d()) return terrain!.pick(px, py); const [dx, dy] = offset(px, py); return { x: view.x + dx / view.ppb, z: view.z + dy / view.ppb }; };
+  const project = (x: number, z: number, y?: number) => { if (is3d()) return terrain!.project(x, z, y); const p = toScreen(cam, (x - view.x) * view.ppb, (z - view.z) * view.ppb); return { ...p, x: p.x + innerWidth / 2, y: p.y + innerHeight / 2 }; };
   function steer(tilt: number, bearing: number) {
     cancelAnimationFrame(turn);
     cam.tilt = Math.max(0, Math.min(MAX_TILT, tilt)); cam.bearing = ((bearing % 360) + 360) % 360; dirty = true;
@@ -51,10 +55,12 @@ export function start(config: Config) {
     };
     turn = requestAnimationFrame(step);
   }
-  function setMode(on: boolean) {
-    mode3d = on; store.set('mode', on ? '3d' : '2d'); $('#compass').hidden = !on;
-    for (const b of document.querySelectorAll<HTMLElement>('#modes button')) b.classList.toggle('on', b.dataset.mode === (on ? '3d' : '2d'));
-    glide(on ? 45 : 0, 0);
+  function setMode(mode: string) {
+    // '3d' — прежний режим 2.5D (сохранён для старых настроек), 'solid' — объёмный рельеф.
+    solid = mode === 'solid' && !!terrain; if (mode === 'solid' && !terrain) mode = '3d';
+    mode3d = mode !== '2d'; store.set('mode', mode); $('#compass').hidden = !mode3d; $('#banner').hidden = true; dirty = true;
+    for (const b of document.querySelectorAll<HTMLElement>('#modes button')) b.classList.toggle('on', b.dataset.mode === mode);
+    glide(mode3d ? (solid ? 50 : 45) : 0, 0);
   }
 
   // ---------- settings ----------
@@ -96,8 +102,43 @@ export function start(config: Config) {
   }
 
   const gl3 = createGL(canvas);
+  const terrain = config.terrain ? createTerrain(canvas, config.terrain, () => (dirty = true), bad => {
+    const box = $('#banner'); box.hidden = !bad || !solid; if (!bad || !solid) return;
+    box.replaceChildren(tr('Рельеф недоступен', 'Рельєф недоступний', 'Terrain unavailable') + ' ', el('button', { textContent: tr('Открыть 2.5D', 'Відкрити 2.5D', 'Switch to 2.5D'), onclick: () => setMode('3d') }));
+  }) : null;
   let shown = new Set<string>();
+  function draw3d() {
+    const w = innerWidth, h = innerHeight, q = QUALITY[quality], max = current().zoom, now = Date.now();
+    cam.dist = h * 2.5;
+    const m = following ? markers.get(following) : null;
+    ground = m?.p.y ?? (terrain!.surface(view.x, view.z) ?? ground - 1) + 1;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; Object.assign(canvas.style, { left: '0px', top: '0px', width: `${w}px`, height: `${h}px`, transform: 'none' }); }
+    gl3?.hide(); canvas.style.opacity = '0'; // остаётся сверху и принимает жесты
+    const wanted: [number, string, Tile][] = [], next = new Set<string>();
+    const tile: TileFn = (rx, rz, level, d) => {
+      for (let up = Math.min(max, level); up <= max; up++) {
+        const n = 2 ** up, x = Math.floor(rx / n), y = Math.floor(rz / n), path = `/tiles/${world}/${max - up}/${x}_${y}.png`;
+        let t = tiles.get(path);
+        if (up === Math.min(max, level)) {
+          if (!t) tiles.set(path, (t = { at: 0, used: now, version: '', loading: false, stale: true }));
+          next.add(path);
+          if (!t.loading && (t.stale || now - t.at > (t.img ? 120000 : 30000))) wanted.push([d, path, t]);
+        }
+        if (t) t.used = now;
+        if (t?.img) return { img: t.img, u: (rx - x * n) / n, v: (rz - y * n) / n, s: 1 / n };
+      }
+      return null;
+    };
+    terrain!.draw(view3(), quality, tile, new Set([...tiles.values()].map(t => t.img)));
+    for (const path of shown) if (!next.has(path)) tiles.get(path)?.stop?.abort();
+    shown = next;
+    for (const [, path, t] of wanted.sort((a, b) => a[0] - b[0])) { if (loading >= q.parallel) break; void load(path, t); }
+    const cap = Math.max(q.cache, next.size * 2);
+    if (tiles.size > cap) for (const [k, v] of [...tiles].sort((a, b) => a[1].used - b[1].used).slice(0, tiles.size - cap)) if (!v.loading) { if (v.img instanceof ImageBitmap) v.img.close(); tiles.delete(k); }
+  }
   function draw() {
+    if (is3d()) return draw3d();
+    terrain?.hide(); canvas.style.opacity = '';
     const w = innerWidth, h = innerHeight, q = QUALITY[quality];
     cam.dist = h * 2.5;
     const flat = !cam.tilt && !cam.bearing, webgl = !flat && gl3, f = webgl || flat ? { left: -w / 2, top: -h / 2, width: w, height: h } : footprint(cam, w, h);
@@ -209,6 +250,7 @@ export function start(config: Config) {
     const line = (text: string) => el('div', { className: 'note', textContent: text });
     card.replaceChildren(
       el('div', { className: 'row' }, head(p as unknown as PlayerData), el('span', { textContent: p.name }), el('button', { textContent: '✕', onclick: () => { selected = following = null; renderCard(); renderPlayers(); } })),
+      ...(terrain && p.world === 'minecraft_overworld' && p.y !== undefined && belowSurface(p.y, terrain.surface(p.x!, p.z!)) ? [line(tr('▼ Ниже поверхности (по снимку)', '▼ Нижче поверхні (за знімком)', '▼ Below surface (per snapshot)'))] : []),
       line(p.x === undefined ? t('hidden') : `X ${p.x}  Y ${p.y}  Z ${p.z} · ${t(DIMS[p.world!] ?? 'overworld')}`),
       ...(p.health == null ? [] : [line(`❤ ${p.health}${p.armor == null ? '' : `   🛡 ${p.armor}`}`)]),
       el('button', { className: 'primary', hidden: p.x === undefined, textContent: t(following === p.uuid ? 'stop' : 'follow'), onclick: () => { cancelAnimationFrame(flight); following = following === p.uuid ? null : p.uuid; renderCard(); renderPlayers(); } }));
@@ -362,11 +404,11 @@ export function start(config: Config) {
     api, view, canvas, request, world: () => world, spawn: () => current().spawn,
     project, locate, go: (name, x, z) => { following = null; setWorld(name, false); renderPlayers(); }, redraw: () => (dirty = true),
   });
-  $('#modes [data-mode="iso"]').hidden = true;
-  for (const b of document.querySelectorAll<HTMLElement>('#modes button')) b.onclick = () => setMode(b.dataset.mode === '3d');
-  $('#compass').onclick = () => glide(45, 0);
+  $('#modes [data-mode="solid"]').hidden = !terrain;
+  for (const b of document.querySelectorAll<HTMLElement>('#modes button')) b.onclick = () => setMode(b.dataset.mode!);
+  $('#compass').onclick = () => glide(solid ? 50 : 45, 0);
   $('#compass').title = 'Reset camera';
-  setMode(store.get('mode') === '3d');
+  setMode(store.get('mode') ?? '2d');
 
   let last = performance.now(), redraw = 0, frames = 0, counted = last;
   function frame(now: number) {
@@ -386,7 +428,8 @@ export function start(config: Config) {
     if (dirty || now - redraw > 1000) { dirty = false; redraw = now; draw(); }
     for (const m of markers.values()) {
       // +0.5: squaremap reports whole block positions.
-      const at = project(m.x + .5, m.z + .5);
+      const at = project(m.x + .5, m.z + .5, m.p.y);
+      m.el.classList.toggle('under', is3d() && belowSurface(m.p.y!, terrain!.surface(m.x, m.z)) === true);
       m.el.hidden = m.p.world !== world || !at.visible;
       m.el.style.transform = `translate(${at.x}px,${at.y}px)`; m.el.style.zIndex = String(Math.round(at.y) + 10000);
       (m.el.firstChild as HTMLElement).style.transform = `rotate(${(m.p.yaw ?? 0) + 180 + cam.bearing}deg)`;

@@ -74,3 +74,6 @@ input[type=file]{width:100%;font-size:12px;padding:0 8px 8px}
 .nonames .player i,.nocoords .player em,.nocoords #coords,.nonames.nocoords .player span{display:none}
 #card{left:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 92px)}
 #fps{position:fixed;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 52px);transform:translateX(-50%);height:26px;font-size:11px;pointer-events:none}
+
+.player.under em::before{content:'▼ '}
+.player.under{opacity:.8}
