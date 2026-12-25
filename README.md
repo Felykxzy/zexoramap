@@ -37,3 +37,7 @@
 
 ## Для разработки
 `npm install`, `npm run demo`, `npm run dev`, `npm test`, `npm run build`.
+
+## Общие метки
+Долгое нажатие (телефон) или правая кнопка мыши (ПК). Видят все, меняет только админ.
+Пароль: **Settings → Secrets and variables → Actions → `ADMIN_PASSWORD`** (длинный), затем **Actions → Deploy worker → Run workflow**.
