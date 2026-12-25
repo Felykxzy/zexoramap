@@ -1,0 +1,17 @@
+name = "zexoramap"
+main = "worker/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+SOURCE = "https://kryto111.aternos.me"
+ALLOWED_ORIGIN = "https://felykxzy.github.io"
+HIDE_COORDS = "false"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zexoramap"
+database_id = "e64595c9-9bed-492d-8599-e79da45f47be"
+
+[triggers]
+crons = ["*/5 * * * *"]

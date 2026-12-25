@@ -1,0 +1,21 @@
+name: Deploy worker
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [worker/**, wrangler.toml]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      VIEW_KEY: ${{ secrets.VIEW_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Deploy
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::Add the CLOUDFLARE_API_TOKEN secret first (see README)"; exit 0; fi
+          npx --yes wrangler@4 deploy
+          if [ -n "$VIEW_KEY" ]; then printf '%s' "$VIEW_KEY" | npx --yes wrangler@4 secret put VIEW_KEY; fi
