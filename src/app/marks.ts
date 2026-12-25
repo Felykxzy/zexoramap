@@ -29,7 +29,7 @@ export function setupMarks(c: Ctx) {
     try {
       const r = await c.request(path, { method, body: body && JSON.stringify(body), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token } });
       if (r.ok) return await r.json();
-      if (r.status === 403 && path !== '/api/login') { token = ''; store.set('admin', ''); }
+      if (r.status === 403 && path !== '/api/login') { token = ''; store.set('admin', ''); window.dispatchEvent(new Event('zx-admin')); }
       say(r.status === 403 ? tr('Нет доступа: войдите заново', 'Немає доступу: увійдіть знову', 'Access denied: sign in again') : r.status === 429 ? tr('Слишком много попыток, подождите 15 минут', 'Забагато спроб, зачекайте 15 хвилин', 'Too many attempts, wait 15 minutes') : r.status === 503 ? tr('Пароль админа ещё не задан', 'Пароль адміна ще не задано', 'Admin password is not set yet') : tr('Ошибка', 'Помилка', 'Error') + ' ' + r.status);
     } catch { say(tr('Нет связи', 'Немає зв’язку', 'Connection lost')); }
     return null;
@@ -90,7 +90,7 @@ export function setupMarks(c: Ctx) {
   async function login() {
     const password = prompt(tr('Пароль администратора', 'Пароль адміністратора', 'Admin password'));
     const r = password && (await send('POST', '/api/login', { password }));
-    if (r) { token = r.token; store.set('admin', token); render(); }
+    if (r) { token = r.token; store.set('admin', token); window.dispatchEvent(new Event('zx-admin')); render(); }
     return !!r;
   }
   // Markers that used to live only in this browser can be shared by the admin.
@@ -108,7 +108,7 @@ export function setupMarks(c: Ctx) {
     list.replaceChildren(el('h4', { textContent: tr('Метки', 'Мітки', 'Markers') }), chips,
       ...(rows.length ? rows : [el('div', { className: 'note', textContent: tr('Меток пока нет', 'Міток поки немає', 'No markers yet') })]),
       ...(token && parse<unknown[]>(store.get('livemarks'), []).length ? [button(tr('Сделать мои старые метки общими', 'Зробити мої старі мітки спільними', 'Share my old markers'), () => void upload())] : []),
-      token ? button(tr('Выйти из режима админа', 'Вийти з режиму адміна', 'Sign out'), () => { token = ''; store.set('admin', ''); render(); }) : button('🔒 ' + tr('Режим администратора', 'Режим адміністратора', 'Admin mode'), () => void login()));
+      token ? button(tr('Выйти из режима админа', 'Вийти з режиму адміна', 'Sign out'), () => { token = ''; store.set('admin', ''); window.dispatchEvent(new Event('zx-admin')); render(); }) : button('🔒 ' + tr('Режим администратора', 'Режим адміністратора', 'Admin mode'), () => void login()));
   }
   function render() {
     els.forEach(x => x.e.remove());

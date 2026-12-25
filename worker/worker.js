@@ -268,6 +268,7 @@ async function historyDb(env) {
   const d = await db(env);
   await d.batch([
     d.prepare('CREATE TABLE IF NOT EXISTS history (t INTEGER NOT NULL, seen INTEGER NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, world TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, z INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (id, t))'),
+    d.prepare('CREATE INDEX IF NOT EXISTS history_seen ON history (seen)'),
     d.prepare('CREATE INDEX IF NOT EXISTS history_time ON history (world, seen)'),
   ]);
   return d;
@@ -275,7 +276,7 @@ async function historyDb(env) {
 async function recording(env) {
   if (env.HIDE_COORDS === 'true') return false;
   const hit = flags.get(env.DB);
-  if (hit && Date.now() - hit.at < 30000) return hit.on;
+  if (hit && !hit.on && Date.now() - hit.at < 30000) return hit.on;
   const on = (await kvGet(env, 'history:on'))?.v === '1';
   flags.set(env.DB, { on, at: Date.now() });
   return on;
@@ -307,6 +308,7 @@ export async function prune(env, now = Date.now()) {
 async function historyApi(env, req, url, reply) {
   const path = url.pathname;
   if (req.method === 'GET' && path === '/api/history/status') return reply({ enabled: await recording(env) });
+  if (!(await isAdmin(env, req))) return reply({ error: 'admin only' }, 403);
   if (req.method === 'GET' && path === '/api/history') {
     const world = url.searchParams.get('world') ?? '';
     if (!WORLD.test(world)) return reply({ error: 'world' }, 400);
@@ -320,7 +322,6 @@ async function historyApi(env, req, url, reply) {
     const players = (await d.prepare('SELECT id, max(name) AS name FROM history WHERE world = ?1 AND seen >= ?2 GROUP BY id ORDER BY name LIMIT 200').bind(world, since).all()).results;
     return reply({ enabled: await recording(env), samples: rows, players });
   }
-  if (!(await isAdmin(env, req))) return reply({ error: 'admin only' }, 403);
   if (req.method === 'POST' && path === '/api/history/config') {
     const body = await req.json().catch(() => null), on = body?.enabled === true;
     if (on && body.notified !== true) return reply({ error: 'players must be told first' }, 400);

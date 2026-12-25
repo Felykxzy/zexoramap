@@ -150,7 +150,11 @@ test('history: off by default, admin only, aggregated, filtered, cleared and pru
   assert.equal(await record(env, [p], t0 + 5000), 0, 'at most one sample per 15 s');
   await record(env, [p], t0 + 20000);
   await record(env, [{ ...p, x: 100, y: 20 }], t0 + 40000);
-  const get = async (q: string) => (await (await call(env, '/api/history?world=minecraft_overworld&period=hour' + q)).json()) as any;
+  const get = async (q: string) => (await (await send(env, 'GET', '/api/history?world=minecraft_overworld&period=hour' + q, token)).json()) as any;
+  const path = '/api/history?world=minecraft_overworld';
+  assert.equal((await call(env, path)).status, 403);
+  assert.equal((await send(env, 'GET', path, 'Bearer invalid')).status, 403);
+  assert.equal((await call(env, '/api/history/status')).status, 200);
   const all = await get('');
   assert.equal(all.samples.length, 2); assert.equal(all.samples.find((s: any) => s.y === 68).n, 2);
   assert.equal((await get('&ymax=30')).samples.length, 1);

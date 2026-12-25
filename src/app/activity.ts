@@ -26,17 +26,19 @@ export function createActivity(c: { view: View; request: Request; world: () => s
   const on = () => c.layers().heat || c.layers().routes;
   async function load() {
     clearTimeout(timer);
-    if (!on()) { samples = []; lines = []; return; }
     const mine = ++serial;
+    if (!on() || !c.admin()) {
+      samples = []; lines = []; players = []; filter.player = ''; store.set('activity', JSON.stringify(filter));
+      panel(); c.redraw(); return;
+    }
     if (!document.hidden) try {
       const q = new URLSearchParams({ world: c.world(), period: filter.period, player: filter.player });
       if (filter.ymin !== null) q.set('ymin', String(filter.ymin));
       if (filter.ymax !== null) q.set('ymax', String(filter.ymax));
-      const r = await c.request('/api/history?' + q);
-      if (mine !== serial) return; // the filter or the world has changed meanwhile
-      available = r.ok;
-      if (r.ok) { const d = await r.json(); enabled = d.enabled; samples = d.samples; players = d.players; lines = routes(samples); }
-      else { samples = []; lines = []; }
+      const d = await c.send('GET', '/api/history?' + q) as { enabled: boolean; samples: Sample[]; players: typeof players } | null;
+      if (mine !== serial || !c.admin()) return;
+      if (d) { enabled = d.enabled; samples = d.samples; players = d.players; lines = routes(samples); }
+      else { samples = []; lines = []; players = []; }
       badge(); panel(); c.redraw();
     } catch { /* next round */ }
     if (mine === serial) timer = window.setTimeout(load, 30000);
@@ -68,14 +70,16 @@ export function createActivity(c: { view: View; request: Request; world: () => s
     const box = document.querySelector<HTMLElement>('#activity'); if (!box) return;
     const count = box.querySelector('#activityCount'), total = () => `${DIMENSIONS[c.world()]?.()} · ${samples.length} ${tr('точек', 'точок', 'points')}`;
     if (count) count.textContent = total();
-    if (box.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT') return;
+    if (c.admin() && box.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT') return;
     const next = JSON.stringify([available, enabled, on(), c.admin(), players, filter, samples.length]);
     if (next === sign && box.childElementCount) return; sign = next;
-    const save = () => { store.set('activity', JSON.stringify(filter)); void load(); };
+    const save = () => { store.set('activity', JSON.stringify({ ...filter, player: '' })); void load(); };
     const select = (value: string, options: [string, string][], set: (v: string) => void) => { const s = el('select', { onchange: () => { set(s.value); save(); } }, ...options.map(([v, text]) => el('option', { value: v, textContent: text }))); s.value = value; return s; };
     const height = (key: 'ymin' | 'ymax', placeholder: string) => { const i = el('input', { type: 'number', inputMode: 'text', placeholder, value: filter[key] === null ? '' : String(filter[key]) }); i.onchange = () => { i.blur(); filter[key] = i.value.trim() === '' || !Number.isFinite(Number(i.value)) ? null : Number(i.value); save(); }; return i; };
     const button = (text: string, onclick: () => void) => el('button', { className: 'row', textContent: text, onclick });
     const note = (text: string) => el('div', { className: 'note', textContent: text });
+    if (!c.admin()) return box.replaceChildren(
+      button('🔒 ' + tr('История · Войти как админ', 'Історія · Увійти як адмін', 'History · Admin login'), () => void c.login()));
     if (!available) return box.replaceChildren(note(tr('История недоступна: нужен обновлённый посредник', 'Історія недоступна: потрібен оновлений посередник', 'History needs the updated Worker')));
     box.replaceChildren(
       note(enabled ? tr('Запись включена', 'Запис увімкнено', 'Recording is on') : tr('Запись выключена', 'Запис вимкнено', 'Recording is off')),
@@ -90,6 +94,7 @@ export function createActivity(c: { view: View; request: Request; world: () => s
   }
 
   function draw(g: CanvasRenderingContext2D, w: number, h: number) {
+    if (!c.admin()) return;
     const layers = c.layers(), world = c.world();
     if (layers.heat) {
       const r = Math.max(6, Math.min(40, 10 * c.view.ppb));
@@ -113,5 +118,6 @@ export function createActivity(c: { view: View; request: Request; world: () => s
       }
     }
   }
+  window.addEventListener('zx-admin', () => void load());
   return { draw, panel, load, status };
 }
