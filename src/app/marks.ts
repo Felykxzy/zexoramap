@@ -5,6 +5,7 @@ interface Mark { id?: string; world: string; x: number; z: number; name: string;
 interface Ctx {
   api: string; canvas: HTMLCanvasElement; view: { x: number; z: number; ppb: number };
   request: (path: string, init?: RequestInit & { headers?: Record<string, string> }) => Promise<Response>;
+  project: (x: number, z: number) => { x: number; y: number; visible: boolean }; locate: (px: number, py: number) => { x: number; z: number };
   world: () => string; spawn: () => { x: number; z: number }; go: (world: string, x: number, z: number) => void; redraw: () => void;
 }
 const CATS: Record<string, [string, string, string, string]> = {
@@ -124,15 +125,18 @@ export function setupMarks(c: Ctx) {
   // ---------- long press (touch), right click (mouse), tap to move ----------
   let press = 0, down: { x: number; y: number } | null = null, opened = 0;
   const cancel = () => clearTimeout(press);
-  const at = (px: number, py: number) => ({ world: c.world(), x: Math.floor(c.view.x + (px - innerWidth / 2) / c.view.ppb), z: Math.floor(c.view.z + (py - innerHeight / 2) / c.view.ppb) });
+  const at = (px: number, py: number) => { const p = c.locate(px, py); return { world: c.world(), x: Math.floor(p.x), z: Math.floor(p.z) }; };
   function create(px: number, py: number) {
     cancel(); if (Date.now() - opened < 800) return; opened = Date.now();
     if (!token) return say(tr('Метки добавляет админ: 📌 → Режим администратора', 'Мітки додає адмін: 📌 → Режим адміністратора', 'Only the admin adds markers: 📌 → Admin mode'));
     edit({ ...at(px, py), name: '', note: '', cat: 'other', color: COLORS[0], icon: '📍', spawn: 0 });
   }
-  c.canvas.addEventListener('contextmenu', e => { e.preventDefault(); create(e.clientX, e.clientY); });
+  let right: { x: number; y: number } | null = null, mouse = false;
+  // A mouse creates on release, so that a right drag can turn the 3D view instead.
+  c.canvas.addEventListener('contextmenu', e => { e.preventDefault(); if (!mouse) create(e.clientX, e.clientY); });
   c.canvas.addEventListener('pointerdown', e => {
-    cancelAnimationFrame(anim); cancel();
+    cancelAnimationFrame(anim); cancel(); mouse = e.pointerType === 'mouse';
+    right = mouse && e.button === 2 ? { x: e.clientX, y: e.clientY } : null;
     if (e.button || !e.isPrimary) { down = null; return; }
     down = { x: e.clientX, y: e.clientY };
     if (e.pointerType !== 'mouse' && !moving) press = window.setTimeout(() => create(e.clientX, e.clientY), 550);
@@ -140,6 +144,8 @@ export function setupMarks(c: Ctx) {
   c.canvas.addEventListener('pointermove', e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { down = null; cancel(); } });
   c.canvas.addEventListener('pointerup', e => {
     cancel();
+    if (right && Math.hypot(e.clientX - right.x, e.clientY - right.y) < 6) create(e.clientX, e.clientY);
+    right = null;
     if (moving && down) { const m = { ...moving, ...at(e.clientX, e.clientY) }; moving = null; edit(m); }
     down = null;
   });
@@ -148,6 +154,8 @@ export function setupMarks(c: Ctx) {
   if (c.api) { void refresh(); setInterval(refresh, 20000); }
   return {
     render, cancel,
-    frame() { for (const { m, e } of els) e.style.transform = `translate(${(m.x + .5 - c.view.x) * c.view.ppb + innerWidth / 2}px,${(m.z + .5 - c.view.z) * c.view.ppb + innerHeight / 2}px)`; },
+    frame() {
+      for (const { m, e } of els) { const p = c.project(m.x + .5, m.z + .5); e.hidden = !p.visible; e.style.transform = `translate(${p.x}px,${p.y}px)`; e.style.zIndex = String(Math.round(p.y) + 10000); }
+    },
   };
 }
