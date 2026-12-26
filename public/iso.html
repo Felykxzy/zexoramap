@@ -1,4 +1,4 @@
-<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 1.2</title>
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 1.3</title>
 <style>
 html{color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;color:#f5f4ff;background:radial-gradient(ellipse at center,#283448,#0b101c);font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#121828ed;border:1px solid #ffffff24;padding:11px;border-radius:19px;width:max-content;max-width:96vw;box-shadow:0 7px 30px #0004}header{top:12px}footer{bottom:12px}b{letter-spacing:2px;margin:0 9px}em{color:#80e8c4;font-style:normal}button,input,label{font:inherit;color:inherit;background:#283349;border:0;border-radius:10px;padding:10px;cursor:pointer}input{width:88px;cursor:text}label,#go{background:#89f2cd;color:#10291f;font-weight:650}button:hover,label:hover{filter:brightness(1.2)}small{display:block;flex-basis:100%;text-align:center;color:#c6cfe4;max-width:630px}button:disabled{opacity:.5}
@@ -8,29 +8,26 @@ select{font:inherit;color:white;background:#283349;border:0;padding:10px;border-
 @media(max-width:680px){#layers12 button,#layers12 select{font-size:11px;padding:6px;margin:1px}#bar:has(#layers12:not([hidden])) #msg{font-size:10px}#legend12{max-width:110px}}
 </style>
 <canvas id="view"></canvas><div hidden id=aim></div>
-<header id=bar><b>ZEXORA <em>ISO 1.2</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size title="Размер 3D и среза. Изометрия охватывает весь мир"><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><div id="layers12" hidden><select id="dim12" aria-label="Измерение"><option value="overworld">Обычный мир</option><option value="the_nether">Незер</option><option value="the_end">Энд</option></select><button id="top12">Сверху</button><button id="slice12">Срез</button><button id="caves12">Пещеры</button><button id="ore12" aria-pressed="false">Руды</button><button id="update12">Обновить ZIP</button><input type="file" id="refresh12" accept=".zip,.mca"><div class="row12"><span>Y</span><input type="range" min="-64" max="319" value="32" id="level12" aria-label="Высота среза"><input id="number12" type="number" min="-64" max="319" value="32" aria-label="Высота Y"><span id="legend12"></span></div></div><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=tileState></small><small id=note>ISO • Весь мир  /  3D • 96 или 192 блока  /  Текстуры • JAR или ZIP</small></header>
-<footer id=tools><button id=left>↶ 90°</button><button id=minus>−</button><button id=reset>По центру</button><button id=plus>+</button><button id=right>↷ 90°</button><button id=openVolume>3D участка</button><button id=cut aria-pressed="false">Срез участка</button><button id=sun aria-pressed="true">Тени</button><button id=world disabled>Весь мир</button><button id=png>PNG ↓</button></footer>
+<header id=bar><b>ZEXORA <em>ISO 1.3</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size title="Размер локального 3D. Изометрия охватывает весь мир"><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><div id="layers12" hidden><select id="dim12" aria-label="Измерение"><option value="overworld">Обычный мир</option><option value="the_nether">Незер</option><option value="the_end">Энд</option></select><button id="top12">Карта</button><button id="caves12">Все пещеры</button><button id="ore12" aria-pressed="false">Руды</button><button id="update12">Обновить ZIP</button><input type="file" id="refresh12" accept=".zip,.mca"><div class="row12"><select id="filter13" aria-label="Тип руды" hidden><option value="diamond">Алмазы</option><option value="iron">Железо</option><option value="gold">Золото</option><option value="copper">Медь</option><option value="redstone">Редстоун</option><option value="lapis">Лазурит</option><option value="emerald">Изумруды</option><option value="coal">Уголь</option><option value="ancient">Древние обломки</option><option value="quartz">Кварц</option><option value="all">Все руды</option></select><span id="legend12"></span></div></div><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=tileState></small><small id=note>ISO • Весь мир  /  3D • 96 или 192 блока  /  Текстуры • JAR или ZIP</small></header>
+<footer id=tools><button id=left>↶ 90°</button><button id=minus>−</button><button id=reset>По центру</button><button id=plus>+</button><button id=right>↷ 90°</button><button id=openVolume>3D участка</button><button id=cut hidden></button><button id=sun aria-pressed="true">Тени</button><button id=world disabled>Весь мир</button><button id=png>PNG ↓</button></footer>
 <style>
 #volume{margin:0;padding:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:#0c1420;color:#eef4ff;border:0}
 #volume[open]{display:flex;flex-direction:column}
 #volume canvas{width:100%;height:0;flex:1;min-height:0}
 #volume .row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:8px}
-#volume .sliders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 16px;background:#151f31}
+#volume .sliders{display:grid;grid-template-columns:1fr;gap:8px;padding:10px 16px;background:#151f31}
 #volume label{display:grid;grid-template-columns:1fr auto;background:transparent;color:#b2c7de;padding:0;font-size:12px}
 #volume input{grid-column:span 2;width:100%;padding:0;margin:3px 0;accent-color:#81e8c7}
 #volume output{color:#83f1c6;font-variant-numeric:tabular-nums}
 #volume small{padding:5px;max-width:none;flex:none}
 #openVolume,#volume button[aria-pressed=true]{background:#8ef0d0;color:#102d29}
-@media(max-width:650px){#volume .sliders{grid-template-columns:repeat(2,minmax(0,1fr))}#volume button,#volume select{padding:7px;font-size:12px}}
+@media(max-width:650px){#volume .sliders{grid-template-columns:1fr}#volume button,#volume select{padding:7px;font-size:12px}}
 </style>
 <dialog id="volume">
-<div class="row"><button id="exit3">← ISO</button><button id="solid3" aria-pressed="true">Срез</button><button id="cave3" aria-pressed="false">Пещеры</button><button id="reset3">Сброс</button><button id="less3">−</button><button id="more3">+</button><select id="quality3" aria-label="Качество"><option value="320">Эко</option><option value="540">Среднее</option><option value="800">Высокое</option><option value="1080" selected>Ultra</option><option value="1440">Кино</option></select><output id="resolution3"></output><button id="save3">PNG</button></div>
+<div class="row"><button id="exit3">← ISO</button><button id="solid3" aria-pressed="true">Поверхность</button><button id="cave3" aria-pressed="false">Пещеры</button><button id="reset3">Сброс</button><button id="less3">−</button><button id="more3">+</button><select id="quality3" aria-label="Качество"><option value="320">Эко</option><option value="540">Среднее</option><option value="800">Высокое</option><option value="1080" selected>Ultra</option><option value="1440">Кино</option></select><output id="resolution3"></output><button id="save3">PNG</button></div>
 <canvas id="cube"></canvas>
 <small id="tip3">Вращай пальцем или мышью · Два пальца или ПКМ для сдвига · Колесо или щипок для зума</small>
 <div class="sliders">
-<label>Высота Y<output id="yv"></output><input id="ys" type="range" min="-64" max="319" value="319"></label>
-<label>Срез X<output id="xv"></output><input id="xs" type="range"></label>
-<label>Срез Z<output id="zv"></output><input id="zs" type="range"></label>
 <label>Свет<output id="lv"></output><input id="ls" type="range" min="0" max="100" value="86"></label>
 </div>
 </dialog>
@@ -140,6 +137,63 @@ async function load(regions,x,z,put){
  return {ok,bad,issue}
 }
 // Keep the surface layers of one region while assembling the four views.
+function underground13(){
+ const palette=['air'],kind=[0],ids=new Map(),chunks=[];
+ function identify(v){
+ const name=(typeof v==='string'?v:v.id??v.Name??v.name??v['']??'air').replace(/^minecraft:/,'');
+ if(ids.has(name))return ids.get(name);
+ if(/^(air|cave_air|void_air|light|structure_void|barrier|short_grass|tall_grass|fern|large_fern|vine|glow_lichen|cave_vines|cave_vines_plant|hanging_roots|torch|wall_torch|rail|redstone_wire)$/.test(name))return 0;
+ const id=palette.length;ids.set(name,id);palette.push(name);
+ kind.push(/(?:_ore|ancient_debris)$/.test(name)?2:/^(water|lava|kelp|kelp_plant|seagrass|tall_seagrass|bubble_column)$/.test(name)?3:/leaves|_log$|_wood$|mushroom_block/.test(name)?4:1);
+ return id
+ }
+ const vox=new Uint16Array(384*256),tmp=new Uint32Array(384*256);
+ function add(root,j){
+ vox.fill(0);let high=-1;
+ for(const section of root.sections){
+ const a=section.block_states,base=(section.Y+4)*4096;
+ if(!a?.palette?.length||base<0||base>=vox.length)continue;
+ const pal=a.palette.map(identify);
+ if(pal.length===1&&!pal[0])continue;
+ high=Math.max(high,(base>>8)+15);
+ if(pal.length===1){vox.fill(pal[0],base,base+4096);continue}
+ const bits=Math.max(4,Math.ceil(Math.log2(pal.length))),per=Math.floor(64/bits),mask=(1<<bits)-1;
+ for(let i=0,w=0;i<4096;w+=8){
+ const hi=a.data.getUint32(w),lo=a.data.getUint32(w+4);
+ for(let k=0;k<per*bits&&i<4096;k+=bits,i++){
+ const v=k>=32?hi>>>(k-32):k+bits<=32?lo>>>k:(lo>>>k)|(hi<<(32-k));
+ vox[base+i]=pal[v&mask]
+ }}
+ }
+ if(high<0)return;
+ const starts=new Uint32Array(257),env=new Uint16Array(256);
+ let n=0,floors=0,ores=0;
+ for(let p=0;p<256;p++){
+ starts[p]=n;
+ let roof=-1,fluid=false,top=false;
+ for(let h=high;h>=0;h--){
+ const id=vox[(h<<8)+p],type=kind[id];
+ if(!id){fluid=false;continue}
+ const mineral=type===2;
+ const floor=roof>=0&&!fluid&&(roof-h>=3||type===3);
+ if(floor||mineral){
+ tmp[n++]=(id<<16)|h|(floor?512:0)|(mineral?1024:0);
+ if(floor){top=true;floors++}
+ if(mineral)ores++
+ }
+ fluid=type===3;
+ if(type===1||mineral)roof=h;
+ else if(fluid||type===4)roof=-1
+ }
+ env[p]=129;
+ if(top)env[p]|=512;
+ }
+ starts[256]=n;
+ chunks.push({j,starts,env,faces:tmp.slice(0,n),min:128,max:128,floors,ores,underground:true})
+ }
+ return {add,finish:()=>({palette,chunks})}
+}
+
 function surfaceBuilder(mode='surface',yLimit=319){
  const cap=mode==='surface'?383:yLimit+64,caves=mode==='caves';
  const columns=new Map(),palette=['air'],lookup=new Map(),kind=[1];
@@ -340,7 +394,7 @@ async function scan(f,emit,focus,stopped,options={},cache=new Map()){
  const [a,b]=queue[i].split(',').map(Number),dist=(a*512+256-x)**2+(b*512+256-z)**2;
  if(dist<best){best=dist;pos=i}
  }
- const key=queue.splice(pos,1)[0],builder=surfaceBuilder(mode,y),before=errors;
+ const key=queue.splice(pos,1)[0],builder=mode==='underground'?underground13():surfaceBuilder(mode,y),before=errors;
  let dirty=null,mesh=null;
  try{
  const cached=previous?undefined:cache.get(key);
@@ -816,6 +870,55 @@ function oreColor12(n){
  if(!/(?:_ore|ancient_debris)$/.test(n))return 0;
  return /diamond/.test(n)?0xfff5ff38:/emerald/.test(n)?0xff6aff37:/redstone/.test(n)?0xff3030ff:/lapis/.test(n)?0xffff8130:/gold/.test(n)?0xff36eaff:/copper/.test(n)?0xff508cff:/coal/.test(n)?0xff352d27:/ancient/.test(n)?0xffd755ff:0xffc8d8ff
 }
+function underPaint13(out,W,B,unit,visible,order,grid){
+ const minerals=names.map(n=>oreColor12(n)),accept=names.map(n=>filter13==='all'||(filter13==='ancient'?n==='ancient_debris':n.endsWith(filter13+'_ore')));
+ const liquid=names.map(n=>/water|seagrass|kelp|bubble_column/.test(n)),hot=names.map(n=>/lava|torch|glowstone|lantern/.test(n));
+ const floorTile=new Map();
+ for(const {x,y,c} of visible){
+ const {faces,starts,palette}=c;
+ for(let i=0;i<256;i++){
+ const j=order[i],a=i%16,b=i>>4,bx=x+(a-b-1)*unit,by=y+(a+b-16)*unit/2-128*unit;
+ if(bx>=W||bx+2*unit<=0||by>=B||by+unit<=0)continue;
+ let count=0,ore=0,oreN=0,first=0,deep=0,heat=0;
+ for(let q=starts[j];q<starts[j+1];q++){
+ const word=faces[q],id=palette[word>>>16];
+ if(ores12&&(word&1024)&&accept[id]){if(!ore||names[id].includes('diamond'))ore=minerals[id];oreN++}
+ if(!(word&512))continue;
+ if(!count)first=word;
+ deep=word;count++;
+ if(liquid[id]||hot[id])heat=word
+ }
+ if(!count&&!ore)continue;
+ const chosen=heat||deep||first,id=palette[chosen>>>16],height=chosen&511;
+ const frozen=liquid[id],fire=hot[id],material=names[id];
+ const depth=Math.min(1,Math.max(0,(height-4)/131));
+ const gain=ores12?.47:1;
+ const v=1+Math.min(.34,(count-1)*.14);
+ let r=fire?255:frozen?47:(77+121*depth)*v,g=fire?120:frozen?140:(118+79*depth)*v,bl=fire?26:frozen?237:(190-57*depth)*v;
+ if(!fire&&!frozen&&/planks|brick|stairs|fence|_log|chest|barrel/.test(material)){r=220;g=159;bl=86}
+ if(!fire&&!frozen&&/moss|grass|azalea/.test(material)){r=99;g=177;bl=86}
+ const variant=grain(c.x+j%16,c.z+(j>>4),height)*4|0,tag=id*4+variant;
+ let t=floorTile.get(tag);
+ if(!t&&count){t=texture11(id,0,0,variant,Math.min(unit,16));floorTile.set(tag,t)}
+ const rim=sun&&count&&(j%16&&!(c.env[j-1]&512)||j>=16&&!(c.env[j-16]&512));
+ for(const [dx,dy,idx,u,w] of grid[0]){
+ const X=bx+dx,Y=by+dy;if(X<0||Y<0||X>=W||Y>=B)continue;
+ let col=0xff271a13;
+ if(count){
+ const tex=t.pixels[(Math.floor(w*t.n))*t.n+Math.floor(u*t.n)];
+ const k=gain*(.74+.0022*(tex>>8&255))*(rim?.82:1);
+ col=0xff000000|Math.min(255,r*k)|(Math.min(255,g*k)<<8)|(Math.min(255,bl*k)<<16)
+ }
+ if(ore){
+ const dist=Math.abs(dx+.5-unit)/unit+Math.abs(dy+.5-unit*.5)*2/unit;
+ if(unit<=4||dist<.70)col=ore;
+ else if(dist<.87)col=0xff191410
+ }
+ out[Y*W+X]=col
+ }
+ }}
+}
+
 function drawLandscape(context,W,B,L,U,unit,lists){
  const s=unit/8;
  const image=context.createImageData(W,B),out=new Uint32Array(image.data.buffer),visible=[];
@@ -827,6 +930,7 @@ function drawLandscape(context,W,B,L,U,unit,lists){
  visible.sort((a,b)=>a.y-b.y||a.x-b.x);
  if(!grids10.has(unit))grids10.set(unit,facets(s));
  const grid=grids10.get(unit),order=path10[rot],right=1<<((4-rot)%4),leftFace=1<<((5-rot)%4);
+ if(visible[0]?.c.underground){underPaint13(out,W,B,unit,visible,order,grid);return image}
  const cache=new Map();
  const ore=ores12?names.map(oreColor12):[];
  const green11=names.map(n=>/grass_block|_leaves$|vine|short_grass|tall_grass|fern/.test(n)&&!/cherry|azalea/.test(n));
@@ -896,12 +1000,12 @@ function drawLandscape(context,W,B,L,U,unit,lists){
 // Downsample the same textured surfaces for the overview, including resource packs.
 let painter12=null,job12=null,syncTiles12=false,tilesPending12=false;
 function paintSource12(){
- return 'const rotXZ='+rotXZ.toString()+';\n'+[facets,drawLandscape,oreColor12,illuminate,texture11,sprite,flora,pigment,candidates,grain].map(fn=>fn.toString()).join('\n')+
+ return 'const rotXZ='+rotXZ.toString()+';\n'+[facets,underPaint13,drawLandscape,oreColor12,illuminate,texture11,sprite,flora,pigment,candidates,grain].map(fn=>fn.toString()).join('\n')+
  `\nconst grids10=new Map(),mips11=new Map(),sprites=new Map(),hd11=new Map(),chunks11=new Map();
- let rot,sun,ores12,names,plants,glassIds,water,packs,colors,path10,climate11,sea11;
+ let rot,sun,ores12,filter13,names,plants,glassIds,water,packs,colors,path10,climate11,sea11;
  onmessage=e=>{
  const {list,halo,u,v}=e.data;
- ({rot,sun,ores12,names,plants,glassIds,water,packs,colors,path10,climate11,sea11}=e.data);
+ ({rot,sun,ores12,filter13,names,plants,glassIds,water,packs,colors,path10,climate11,sea11}=e.data);
  chunks11.clear();sprites.clear();mips11.clear();
  for(const c of [...list,...halo])chunks11.set([c.x,c.z].join(),c);
  const result=drawLandscape({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})},2048,1796,u,v,2,[list]);
@@ -935,7 +1039,7 @@ function fetchTile12(key,lod){
  schedule()
  };
  painter12.onerror=()=>{syncTiles12=true;cancelPaint12();schedule()};
- painter12.postMessage({list,halo,u:(a-b)*2-1024,v:a+b-1280,rot,sun,ores12,names,plants,glassIds,water,packs,colors,path10,climate11,sea11})
+ painter12.postMessage({list,halo,u:(a-b)*2-1024,v:a+b-1280,rot,sun,ores12,filter13,names,plants,glassIds,water,packs,colors,path10,climate11,sea11})
  }catch{syncTiles12=true;cancelPaint12();return overviewTile(key,lod)}
  }
  for(const k of [1,2,4,8,16]){
@@ -972,7 +1076,7 @@ function focusXY(){
 function project(x,z){
  let [a,b]=rotXZ(x-ox,z-oz);return [innerWidth/2+dx+8*zoom*(a-b),center()+dy+4*zoom*(a+b)]
 }
-let activeZip=null,mode12='surface',height12=32,dimension12='overworld',running12=false,valid12=false;
+let activeZip=null,mode12='surface',dimension12='overworld',running12=false,valid12=false;
 let cache12=new Map(),lastLayer12='',lastPlane12=128;
 function merge12(m,refresh=false){
  if(!m.mesh)return;
@@ -1000,7 +1104,7 @@ function invalidate12(key){
  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let r=0;r<4;r++)for(let l of [1,2,4,8,16])drop9(r+'|'+[rx+a,rz+b].join()+'|'+l)
 }
 function startAtlas(f,refresh=false,preserve=false){
- const layer=[dimension12,mode12,mode12==='surface'?319:height12].join('/');
+ const layer=[dimension12,mode12].join('/');
  const previous=refresh&&valid12&&layer===lastLayer12?activeZip:null;
  const same=f===activeZip&&lastLayer12.split('/')[0]===dimension12;
  activeZip=f;lastLayer12=layer;valid12=false;
@@ -1017,7 +1121,7 @@ function startAtlas(f,refresh=false,preserve=false){
  $('progress').textContent=previous?'Сравниваю чанки…':'Читаю регионы…';$('world').disabled=false;
  $('update12').disabled=true;
  if(fit)fitWorld();else schedule();
- const options={dim:dimension12,mode:mode12,y:height12,previous,budget:innerWidth<900?32000000:104000000};
+ const options={dim:dimension12,mode:mode12,y:319,previous,budget:innerWidth<900?32000000:104000000};
  const accept=m=>{
  if(run!==epoch)return;
  merge12(m,!!previous);
@@ -1027,7 +1131,7 @@ function startAtlas(f,refresh=false,preserve=false){
  running12=false;valid12=!m.errors;$('update12').disabled=false;
  if(files.size)textures().then(()=>{if(run===epoch){stamp++;flush9();schedule()}});
  if(worldMode||overviewPending)fitWorld();
- if(!surfaces)$('msg').textContent='На этой высоте нет видимых блоков. Измени Y или режим.'
+ if(!surfaces)$('msg').textContent='Нет данных в выбранном измерении'
  }
  schedule()
  };
@@ -1035,7 +1139,7 @@ function startAtlas(f,refresh=false,preserve=false){
  const fallback=()=>scan(f,accept,focusXY,()=>epoch!==run,options,cache12).catch(failed);
  try{
  if(!worker){
- const script="const dec=new TextDecoder();\n"+[unpack,index,nbt,surfaceBuilder,around12,raw12,equal12,scan].map(fn=>fn.toString()).join('\n')+
+ const script="const dec=new TextDecoder();\n"+[unpack,index,nbt,surfaceBuilder,underground13,around12,raw12,equal12,scan].map(fn=>fn.toString()).join('\n')+
  "\nlet focus,token=0,cache=new Map();onmessage=e=>{const {file,options,run}=e.data;focus=e.data.focus;if(!file)return;token=run;scan(file,m=>postMessage({...m,run},m.mesh?m.mesh.chunks.flatMap(c=>[c.env.buffer,c.starts.buffer,c.faces.buffer]):[]),()=>focus,()=>token!==run,options,cache).catch(()=>postMessage({failed:true,run}))}";
  const url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url)
  }
@@ -1047,6 +1151,12 @@ function startAtlas(f,refresh=false,preserve=false){
 const hint='Весь мир · Щипок или колесо для зума · Нажми на участок для приближения';
 let lastInfo='',tap=null;
 function hitSurface(px,py){
+ if(mode12==='underground'){
+ const a=(px-innerWidth/2-dx)/(8*zoom),b=(py-center()-dy)/(4*zoom)-2*(plane-128);
+ const [u,w]=rotXZ((a+b)/2,(b-a)/2,(4-rot)%4),x=Math.floor(u+ox),z=Math.floor(w+oz);
+ if(!chunks11.has([(x>>4)*16+8,(z>>4)*16+8].join()))return null;
+ return [x,z,64]
+ }
  let best=Infinity,result=null;
  for(const [key,t] of atlas){
  const [rx,rz]=key.split(',').map(Number),[cx,cy]=project(rx*512+256,rz*512+256);
@@ -1064,11 +1174,12 @@ function hitSurface(px,py){
  return result
 }
 async function selectSurface(px,py){
- if(!source||busy||zoom>=.105||cut)return;
+ if(!source||busy||zoom>=.105&&mode12!=='underground'||cut)return;
  const hit=hitSurface(px,py);
  if(!hit){$('msg').textContent='Здесь нет поверхности · Нажми на землю или воду';return}
  clearTimeout(pending);cancelAnimationFrame(anim);wheel=0;
- jump12(hit[0],hit[1],hit[2])
+ if(zoom<.105)jump12(hit[0],hit[1],hit[2]);
+ if(mode12==='underground')inspect13(hit[0],hit[1])
 }
 function jump12(x,z,h){
  const key=[x>>9,z>>9].join(),t=atlas.get(key);
@@ -1079,7 +1190,7 @@ function jump12(x,z,h){
  $('x').value=x;$('z').value=z;worldMode=overviewPending=false;zoom=Math.max(zoom,.64);
  const [a,b]=rotXZ(x-ox,z-oz);
  dx=-8*(a-b)*zoom;dy=(-4*(a+b)+8*(h+64-plane))*zoom;
- $('msg').textContent='X '+x+'   Y '+h+'   Z '+z;draw()
+ $('msg').textContent='X '+x+'   Y '+h+'   Z '+z;if(mode12==='underground')inspect13(x,z);draw()
 }
 const bounds9=new WeakMap();
 function boundsFor(t){
@@ -1193,7 +1304,7 @@ function smooth(k,x=innerWidth/2,y=center()){
 v.onwheel=e=>{e.preventDefault();smooth(Math.exp(-Math.max(-150,Math.min(150,e.deltaY*(e.deltaMode?20:1)))*.003),e.clientX,e.clientY)};
 let pts=new Map();
 v.onpointerdown=e=>{overviewPending=false;
- tap=source&&zoom<.105&&!cut&&e.button===0&&!pts.size?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
+ tap=source&&(zoom<.105||mode12==='underground')&&!cut&&e.button===0&&!pts.size?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
  v.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)};
 v.onlostpointercapture=v.onpointercancel=e=>{if(pts.delete(e.pointerId)){tap=null;later()}};
 v.onpointerup=e=>{
@@ -1323,7 +1434,7 @@ async function show(f=null,keep=false,target=null){
  }
  ox=x;oz=z;
  localFresh12=true;
- if(f){clearTimeout(delay12);cut=false;dimension12='overworld';mode12='surface';$('cut').setAttribute('aria-pressed',false);startAtlas(f);sync12()}
+ if(f){cut=false;dimension12='overworld';mode12='surface';ores12=false;$('cut').setAttribute('aria-pressed',false);startAtlas(f);sync12()}
  render();if(f){lastPlane12=plane;fitWorld();overviewPending=true}else if(!keep)reset();else draw()
  }catch(e){
  data=prev.data;heights=prev.heights;N=prev.N;source=prev.source;ox=prev.ox;oz=prev.oz;
@@ -1344,45 +1455,48 @@ if(typeof location!=='undefined'){
  for(let k of ['x','z'])if(params.has(k)&&Number.isFinite(+params.get(k)))$(k).value=Math.floor(+params.get(k))
 }
 
+let ores12=false,filter13='diamond';
 function sync12(){
- for(const [id,tag] of [['top12','surface'],['slice12','slice'],['caves12','caves']])$(id).setAttribute('aria-pressed',mode12===tag);
- $('level12').value=$('number12').value=height12;
+ $('top12').setAttribute('aria-pressed',mode12==='surface');
+ $('caves12').setAttribute('aria-pressed',mode12==='underground');
+ $('ore12').setAttribute('aria-pressed',ores12);
+ $('filter13').hidden=!ores12;$('filter13').value=filter13;
  $('dim12').value=dimension12;
- $('legend12').textContent=mode12==='surface'?'Поверхность':mode12==='slice'?'Показаны блоки до Y '+height12:'Пол пещер от Y '+Math.max(-64,height12-23)+' до '+height12;
+ $('legend12').textContent=mode12==='surface'?'Поверхность всего мира':ores12?'Руды на всех глубинах · Нажми на отметку':'Синие ходы глубже, светлые выше · Нажми на ход';
  $('layers12').hidden=!activeZip
 }
-let delay12,ores12=false;
-function layer12(next,y=height12){
- clearTimeout(delay12);
+function layer12(next,ore=false){
  if(!activeZip||busy)return;
- if(!cut&&next===mode12&&(next==='surface'||height12===y))return;
- cut=false;$('cut').setAttribute('aria-pressed','false');
+ const change=next!==mode12;
+ ores12=ore;
+ if(!change){stamp++;flush9();sync12();schedule();return}
  const here=hitSurface(innerWidth/2,center());
- const old=here?here[2]+64:mode12==='surface'?lastPlane12:height12+64;
- if(here&&mode12==='surface')lastPlane12=old;
- height12=Math.min(319,Math.max(-64,Math.round(y)));mode12=next;sync12();
- const base=next==='surface'?lastPlane12:height12+64;
- dy+=(old-base)*8*zoom;
+ const old=mode12==='surface'?(here?here[2]+64:lastPlane12):128;
+ if(mode12==='surface')lastPlane12=old;
+ mode12=next;sync12();dy+=(old-(next==='surface'?lastPlane12:128))*8*zoom;
  startAtlas(activeZip,false,true)
 }
 $('top12').onclick=()=>layer12('surface');
-$('slice12').onclick=()=>layer12('slice');
-$('caves12').onclick=()=>layer12('caves');
-$('level12').oninput=e=>{$('number12').value=e.target.value;clearTimeout(delay12)};
-$('level12').onchange=$('number12').onchange=e=>{
- const y=+e.target.value;clearTimeout(delay12);
- delay12=setTimeout(()=>layer12(mode12==='surface'?'slice':mode12,y),150)
-};
-$('ore12').onclick=()=>{
- ores12=!ores12;$('ore12').setAttribute('aria-pressed',ores12);
- stamp++;flush9();schedule()
-};
+$('caves12').onclick=()=>layer12('underground');
+$('ore12').onclick=()=>layer12('underground',!ores12);
+$('filter13').onchange=e=>{filter13=e.target.value;stamp++;flush9();schedule()};
+function inspect13(x,z){
+ const c=chunks11.get([(x>>4)*16+8,(z>>4)*16+8].join());
+ if(!c?.underground)return;
+ const j=(x&15)+16*(z&15),floors=[],minerals=[];
+ for(let q=c.starts[j];q<c.starts[j+1];q++){
+ const word=c.faces[q],n=names[c.palette[word>>>16]],y=(word&511)-64;
+ if(word&512)floors.push(y);
+ if(ores12&&(word&1024)&&(filter13==='all'||(filter13==='ancient'?n==='ancient_debris':n.endsWith(filter13+'_ore'))))minerals.push((filter13==='all'?n.replace('deepslate_','').replace('_ore','')+' ':'')+y)
+ }
+ $('msg').textContent='X '+x+'  Z '+z+'  ·  '+(ores12?(minerals.length?'Руды Y '+minerals.join(', '):'Выбранной руды нет')+'  ·  ':'')+(floors.length?'Пол Y '+floors.join(', '):'Проходов нет')
+}
 $('dim12').onchange=async e=>{
  if(!activeZip||busy)return sync12();
- const dim=e.target.value;clearTimeout(delay12);
+ const dim=e.target.value;
  try{
  const next=await index(activeZip,false,dim);
- dimension12=dim;source=next;mode12=dim==='the_nether'?'slice':'surface';if(dim==='the_nether')height12=70;cut=false;$('cut').setAttribute('aria-pressed','false');
+ dimension12=dim;source=next;mode12=dim==='the_nether'?'underground':'surface';ores12=false;cut=false;$('cut').setAttribute('aria-pressed','false');
  regionCache.clear();decoded.clear();localFresh12=false;
  sync12();startAtlas(activeZip)
  }catch{$('msg').textContent='В архиве нет этого измерения';sync12()}
@@ -1511,7 +1625,7 @@ function renderRatio(w,h,tier,moving,dpr){
 function setup3(){
  const canvas=$('cube'),dialog=$('volume'),pointers=new Map();
  let gl,program,texA,texB,yaw=0,pitch=0,span=0,px=0,py=0,caves=false,timer=0,frame=0,high=0,low=0;
- const fail=e=>{$('tip3').textContent='3D · '+e.message+' · Закрой окно и используй «Разрез» в ISO.'};
+ const fail=e=>{$('tip3').textContent='3D · '+e.message+' · Закрой окно и выбери «Все пещеры» в ISO.'};
  function prepare(){
  gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,preserveDrawingBuffer:true});
  if(!gl||gl.isContextLost())throw Error('Недоступен WebGL2');
@@ -1548,7 +1662,7 @@ function setup3(){
  if(canvas.width!==W||canvas.height!==B){canvas.width=W;canvas.height=B}
  gl.viewport(0,0,W,B);$('resolution3').textContent=W+' × '+B;
  const loc=k=>gl.getUniformLocation(program,k);
- const top=Math.min(high+1,+$('ys').value+65),x=+$('xs').value-ox+N/2+1,z=+$('zs').value-oz+N/2+1;
+ const top=high+1,x=N,z=N;
  gl.uniform3f(loc('lower'),0,0,0);gl.uniform3f(loc('upper'),x,top,z);
  gl.uniform3f(loc('centre'),N/2,(low+top)*.5,N/2);
  gl.uniform2f(loc('angle'),yaw,pitch);gl.uniform2f(loc('pan'),px,py);
@@ -1561,18 +1675,15 @@ function setup3(){
  clearTimeout(timer);if(+$('quality3').value<1080)timer=setTimeout(()=>draw3(),120)
  }
  function sync3(){
- for(const k of 'yxzl')$(k+'v').textContent=$(k+'s').value+(k==='l'?'%':'');
+ for(const k of 'l')$(k+'v').textContent=$(k+'s').value+(k==='l'?'%':'');
  $('solid3').setAttribute('aria-pressed',!caves);$('cave3').setAttribute('aria-pressed',caves);
- $('tip3').textContent=caves?'Пещеры · Видны поверхности под перекрытиями. Опускай Y для нижних ярусов.':'Перетаскивай для вращения · ПКМ или два пальца для сдвига · Колесо или щипок для зума';
+ $('tip3').textContent=caves?'Все этажи · Вращай участок пальцем или мышью':'Перетаскивай для вращения · ПКМ или два пальца для сдвига · Колесо или щипок для зума';
  redraw3()
  }
  function reset3(){
- yaw=Math.PI/4;pitch=.58;px=py=0;caves=false;
+ yaw=Math.PI/4;pitch=.58;px=py=0;caves=mode12==='underground';
  span=Math.max(N*1.52/Math.max(.3,canvas.clientWidth/canvas.clientHeight),N*.9+(high-low)*.9);
- for(const [id,origin] of [['xs',ox],['zs',oz]]){
- const item=$(id);item.min=origin-N/2;item.max=origin+N/2-1;item.value=item.max
- }
- $('ys').value=319;$('ls').value=86;sync3()
+ $('ls').value=86;sync3()
  }
  function zoom3(f){span=Math.max(5,Math.min(1500,span*f));redraw3()}
  $('openVolume').onclick=async()=>{if(busy||(source&&!cut&&!(await centerPatch())))return;
@@ -1586,7 +1697,7 @@ function setup3(){
  $('reset3').onclick=reset3;$('solid3').onclick=()=>{caves=false;sync3()};$('cave3').onclick=()=>{caves=true;sync3()};
  $('more3').onclick=()=>zoom3(.75);$('less3').onclick=()=>zoom3(1.33);
  $('save3').onclick=()=>{if(!texB)return;draw3();let a=document.createElement('a');a.download='Zexora-3D.png';a.href=canvas.toDataURL();a.click()};
- for(let k of ['xs','zs','ys','ls','quality3'])$(k).oninput=sync3;
+ for(let k of ['ls','quality3'])$(k).oninput=sync3;
  canvas.oncontextmenu=e=>e.preventDefault();
  canvas.onwheel=e=>{e.preventDefault();zoom3(Math.exp(Math.max(-.3,Math.min(.3,e.deltaY*.002))))};
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};

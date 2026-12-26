@@ -153,3 +153,19 @@ test('ZIP refresh skips unchanged sectors and reads the neighbourhood of one edi
   const deleted=await apply(region([0,1,1,1,1]));
   assert.equal(deleted.updated,1);assert.equal(deleted.mesh.chunks.length,1);
 });
+
+test('ISO 1.3 preserves overlapping cave floors and every buried ore',()=>{
+  const build=runInNewContext(between('function underground13()', 'function surfaceBuilder(')+';underground13');
+  const b=build();
+  const section=(Y:number,name:string)=>({Y,block_states:{palette:[name]}});
+  b.add({sections:[section(-4,'minecraft:diamond_ore'),section(-2,'stone'),section(1,'stone')]},0);
+  b.add({sections:[section(0,'stone')]},1);
+  const [c,open]=b.finish().chunks;
+  assert.equal(c.ores,4096);
+  assert.equal(c.floors,512);
+  const column=Array.from<number>(c.faces.subarray(0,c.starts[1]));
+  assert.deepEqual(column.filter(w=>w&512).map(w=>(w&511)-64),[-17,-49]);
+  assert.equal(column.filter(w=>w&1024).length,16);
+  assert.equal(open.floors,0);
+  assert.equal(open.ores,0);
+});
