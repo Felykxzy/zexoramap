@@ -1,4 +1,4 @@
-<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 0.7</title>
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 0.7.1</title>
 <style>
 html{color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;color:#f5f4ff;background:radial-gradient(ellipse at center,#283448,#0b101c);font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#121828ed;border:1px solid #ffffff24;padding:11px;border-radius:19px;width:max-content;max-width:96vw;box-shadow:0 7px 30px #0004}header{top:12px}footer{bottom:12px}b{letter-spacing:2px;margin:0 9px}em{color:#80e8c4;font-style:normal}button,input,label{font:inherit;color:inherit;background:#283349;border:0;border-radius:10px;padding:10px;cursor:pointer}input{width:88px;cursor:text}label,#go{background:#89f2cd;color:#10291f;font-weight:650}button:hover,label:hover{filter:brightness(1.2)}small{display:block;flex-basis:100%;text-align:center;color:#c6cfe4;max-width:630px}button:disabled{opacity:.5}
@@ -6,7 +6,7 @@ select{font:inherit;color:white;background:#283349;border:0;padding:10px;border-
 #aim{position:fixed;left:50%;top:50%;pointer-events:none;width:10px;height:10px;border:1.5px solid white;box-shadow:0 0 0 1px #0009;border-radius:50%;transform:translate(-50%,-50%);opacity:.8}#progress{color:#82dfc3}#progress:empty{display:none}#bar,#tools{backdrop-filter:blur(15px);gap:6px}#tools{max-width:96vw}#world{color:#87efcb;border:1px solid #539e8a}#bar small{flex-basis:100%}#bar{max-width:min(790px,96vw)}#bar input{width:78px}#bar input[type=file]{display:none}#note{font-size:11px}#aim{background:#0003}body{overflow:hidden}canvas:active{cursor:grabbing}button:focus-visible{outline:2px solid #87efcb}@media(max-width:580px){#bar{width:96vw}#bar small{font-size:11px}#bar input{width:68px}#tools{gap:4px}#tools button{font-size:12px;padding:8px 6px}#bar,#tools{border-radius:13px}}@media(max-width:540px){#bar{box-sizing:border-box;display:grid;grid-template-columns:auto auto auto auto;max-width:calc(100vw - 14px)}#bar b{grid-column:span 2;text-align:center}#bar small{grid-column:1/-1}#bar input{width:100%;min-width:0}#bar label{text-align:center}#bar .coord{display:flex;align-items:center;gap:4px}#bar .coord input{width:58px}#bar label,#bar button,#bar select{padding:7px 4px}}@media(max-width:365px){#bar{font-size:11px}#bar .coord input{width:43px}}@media(max-height:500px){#note{display:none}#bar,#tools{padding:4px;gap:3px}#bar small{font-size:10px}button,input,label,select{padding:5px 7px}}
 </style>
 <canvas id="view"></canvas><div hidden id=aim></div>
-<header id=bar><b>ZEXORA <em>ISO 0.7</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=note>Встроенные текстуры · для замены выбери JAR или ZIP</small></header>
+<header id=bar><b>ZEXORA <em>ISO 0.7.1</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=note>Встроенные текстуры · для замены выбери JAR или ZIP</small></header>
 <footer id=tools><button id=left>↶ 90°</button><button id=minus>−</button><button id=reset>По центру</button><button id=plus>+</button><button id=right>↷ 90°</button><button id=cut aria-pressed="false">Разрез</button><button id=sun aria-pressed="true">Тени</button><button id=world disabled>Весь мир</button><button id=png>PNG ↓</button></footer>
 <script>
 'use strict';
@@ -454,7 +454,34 @@ function startAtlas(f){
  worker.postMessage({file:f,focus:focusXY()})
  }catch{fallback()}
 }
+const hint='Весь мир · Нажми на поверхность, чтобы открыть участок';
+let lastInfo='',tap=null;
+function hitSurface(px,py){
+ let best=Infinity,result=null;
+ for(const [key,t] of atlas){
+ const [rx,rz]=key.split(',').map(Number),[cx,cy]=project(rx*512+256,rz*512+256);
+ if(Math.abs(cx-px)>4096*zoom+6||Math.abs(cy-py)>6500*zoom+6)continue;
+ // Match the top diamond of each relief sample including its elevation.
+ const u=(px-cx)/(16*zoom)+256,w=(py-cy)/(16*zoom)+320-plane/2;
+ for(let i=0;i<t.length;i+=2){
+ if(!t[i])continue;
+ const a=i/2%128,b=i>>8;
+ const x=rot===0?a:rot===1?127-b:rot===2?127-a:b;
+ const z=rot===0?b:rot===1?a:rot===2?127-b:127-a;
+ const dist=Math.abs(u-256-2*(x-z))+2*Math.abs(w-193-x-z+Math.floor(t[i+1]/2));
+ if(dist<best){best=dist;result=[rx*512+4*a+2,rz*512+4*b+2]}
+ }}
+ return best<=2+5/(16*zoom)?result:null
+}
+async function selectSurface(px,py){
+ if(!source||busy||zoom>=.105||cut)return;
+ const hit=hitSurface(px,py);
+ if(!hit){$('msg').textContent='Здесь нет поверхности · Нажми на землю или воду';return}
+ clearTimeout(pending);cancelAnimationFrame(anim);wheel=0;
+ $('x').value=hit[0];$('z').value=hit[1];await show()
+}
 function fitWorld(){
+ $('msg').textContent=hint;cancelAnimationFrame(anim);wheel=0;
  if(!source)return;
  let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
  for(let k of source.keys()){
@@ -560,7 +587,8 @@ function later(){
  pending=setTimeout(async()=>{
  if(pts.size||busy){later();return}
  let [x,z]=focusXY();worker?.postMessage({focus:[x,z]});
- if(zoom<.105||cut||Math.max(Math.abs(x-ox),Math.abs(z-oz))<N*.22)return;
+ if(zoom<.105||cut)return;
+ if(Math.max(Math.abs(x-ox),Math.abs(z-oz))<N*.22){if($('msg').textContent.startsWith('За границей'))$('msg').textContent=lastInfo;return}
  let a=Math.round(x/16)*16,b=Math.round(z/16)*16;
  if(Math.max(Math.abs(a),Math.abs(b))>3e7)return;
  auto=true;await show(null,true,[a,b]);auto=false
@@ -584,9 +612,10 @@ function draw(){
  }
 }
 function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
-function reset(){crop=null;worldMode=false;dx=dy=0;zoom=Math.max(source&&!cut?.115:.035,Math.min(innerWidth*.95/img.width,(innerHeight-$('bar').offsetHeight-$('tools').offsetHeight-55)/extent));draw()}
+function reset(){if(source&&lastInfo)$('msg').textContent=lastInfo;crop=null;worldMode=false;dx=dy=0;zoom=Math.max(source&&!cut?.115:.035,Math.min(innerWidth*.95/img.width,(innerHeight-$('bar').offsetHeight-$('tools').offsetHeight-55)/extent));draw()}
 function scale(k,x=innerWidth/2,y=center()){
- let old=zoom;zoom=Math.max(source&&!cut?Math.min(.008,worldZoom):.035,Math.min(6,zoom*k));dx=(dx-x+innerWidth/2)*zoom/old+x-innerWidth/2;dy=(dy-y+center())*zoom/old+y-center();schedule();later()
+ let old=zoom;zoom=Math.max(source&&!cut?Math.min(.008,worldZoom):.035,Math.min(6,zoom*k));if(source&&!cut&&(zoom<.105)!==(old<.105))$('msg').textContent=zoom<.105?hint:lastInfo;
+ dx=(dx-x+innerWidth/2)*zoom/old+x-innerWidth/2;dy=(dy-y+center())*zoom/old+y-center();schedule();later()
 }
 let wheel=0,anim=0;
 function smooth(k,x=innerWidth/2,y=center()){
@@ -596,9 +625,17 @@ function smooth(k,x=innerWidth/2,y=center()){
 }
 v.onwheel=e=>{e.preventDefault();smooth(Math.exp(-Math.max(-150,Math.min(150,e.deltaY*(e.deltaMode?20:1)))*.003),e.clientX,e.clientY)};
 let pts=new Map();
-v.onpointerdown=e=>{v.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)};
-v.onlostpointercapture=v.onpointercancel=v.onpointerup=e=>{if(pts.delete(e.pointerId))later()};
+v.onpointerdown=e=>{
+ tap=source&&zoom<.105&&!cut&&e.button===0&&!pts.size?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
+ v.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)};
+v.onlostpointercapture=v.onpointercancel=e=>{if(pts.delete(e.pointerId)){tap=null;later()}};
+v.onpointerup=e=>{
+ const start=tap;tap=null;pts.delete(e.pointerId);
+ if(start?.id===e.pointerId&&Math.hypot(start.x-e.clientX,start.y-e.clientY)<6)selectSurface(e.clientX,e.clientY);
+ else later()
+};
 v.onpointermove=e=>{
+ if(tap&&Math.hypot(tap.x-e.clientX,tap.y-e.clientY)>=6)tap=null;
  let p=pts.get(e.pointerId);if(!p)return;pts.set(e.pointerId,e);
  let q=[...pts.values()].find(a=>a!==e);
  if(q){let dist=a=>Math.hypot(a.clientX-q.clientX,a.clientY-q.clientY);scale(dist(e)/Math.max(1,dist(p)),(p.clientX+q.clientX)/2,(p.clientY+q.clientY)/2)}
@@ -646,12 +683,12 @@ async function show(f=null,keep=false,target=null){
  let info='Демо · Выбери ZIP мира Java. Файл остаётся на устройстве.';
  if(source){
  const {ok,bad,issue}=await load(source,x,z,(a,b,c,d)=>put(a-x+N/2,b,c-z+N/2,d));
- if(!ok&&!f)throw Error(issue||'Нет чанков. Оставил предыдущий участок.');
+ if(!ok&&!f)throw Error(issue||(target?'За границей сохранённых чанков · Вернись к земле или нажми «Весь мир»':'В ZIP нет чанков рядом с X '+x+' Z '+z+' · Выбери «Весь мир»'));
  info=ok?N+' × '+N+' · Чанков '+ok+' · Ошибок '+bad+(bad?' · '+issue:''):issue||'Нет чанков. Введи X и Z дома.';
  $('x').value=x;$('z').value=z
  }else demo();
  if(files.size)await textures();
- msg.textContent=info;
+ lastInfo=info;msg.textContent=info;
  if(target){
  let [a,b]=rotXZ(x-ox,z-oz);dx+=(a-b)*8*zoom;dy+=(a+b)*4*zoom
  }
@@ -660,7 +697,7 @@ async function show(f=null,keep=false,target=null){
  render();if(!keep)reset();else draw()
  }catch(e){
  data=prev.data;heights=prev.heights;N=prev.N;source=prev.source;ox=prev.ox;oz=prev.oz;
- regionCache.clear();decoded.clear();$('size').value=N;msg.textContent=e.message
+ if(f){regionCache.clear();decoded.clear()}$('size').value=N;msg.textContent=target&&zoom<.105?hint:e.message
  }finally{lock(false)}
 }
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)show(f)};
