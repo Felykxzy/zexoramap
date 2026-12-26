@@ -1,4 +1,4 @@
-<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 0.7.1</title>
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 0.8</title>
 <style>
 html{color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;color:#f5f4ff;background:radial-gradient(ellipse at center,#283448,#0b101c);font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#121828ed;border:1px solid #ffffff24;padding:11px;border-radius:19px;width:max-content;max-width:96vw;box-shadow:0 7px 30px #0004}header{top:12px}footer{bottom:12px}b{letter-spacing:2px;margin:0 9px}em{color:#80e8c4;font-style:normal}button,input,label{font:inherit;color:inherit;background:#283349;border:0;border-radius:10px;padding:10px;cursor:pointer}input{width:88px;cursor:text}label,#go{background:#89f2cd;color:#10291f;font-weight:650}button:hover,label:hover{filter:brightness(1.2)}small{display:block;flex-basis:100%;text-align:center;color:#c6cfe4;max-width:630px}button:disabled{opacity:.5}
@@ -6,8 +6,32 @@ select{font:inherit;color:white;background:#283349;border:0;padding:10px;border-
 #aim{position:fixed;left:50%;top:50%;pointer-events:none;width:10px;height:10px;border:1.5px solid white;box-shadow:0 0 0 1px #0009;border-radius:50%;transform:translate(-50%,-50%);opacity:.8}#progress{color:#82dfc3}#progress:empty{display:none}#bar,#tools{backdrop-filter:blur(15px);gap:6px}#tools{max-width:96vw}#world{color:#87efcb;border:1px solid #539e8a}#bar small{flex-basis:100%}#bar{max-width:min(790px,96vw)}#bar input{width:78px}#bar input[type=file]{display:none}#note{font-size:11px}#aim{background:#0003}body{overflow:hidden}canvas:active{cursor:grabbing}button:focus-visible{outline:2px solid #87efcb}@media(max-width:580px){#bar{width:96vw}#bar small{font-size:11px}#bar input{width:68px}#tools{gap:4px}#tools button{font-size:12px;padding:8px 6px}#bar,#tools{border-radius:13px}}@media(max-width:540px){#bar{box-sizing:border-box;display:grid;grid-template-columns:auto auto auto auto;max-width:calc(100vw - 14px)}#bar b{grid-column:span 2;text-align:center}#bar small{grid-column:1/-1}#bar input{width:100%;min-width:0}#bar label{text-align:center}#bar .coord{display:flex;align-items:center;gap:4px}#bar .coord input{width:58px}#bar label,#bar button,#bar select{padding:7px 4px}}@media(max-width:365px){#bar{font-size:11px}#bar .coord input{width:43px}}@media(max-height:500px){#note{display:none}#bar,#tools{padding:4px;gap:3px}#bar small{font-size:10px}button,input,label,select{padding:5px 7px}}
 </style>
 <canvas id="view"></canvas><div hidden id=aim></div>
-<header id=bar><b>ZEXORA <em>ISO 0.7.1</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=note>Встроенные текстуры · для замены выбери JAR или ZIP</small></header>
-<footer id=tools><button id=left>↶ 90°</button><button id=minus>−</button><button id=reset>По центру</button><button id=plus>+</button><button id=right>↷ 90°</button><button id=cut aria-pressed="false">Разрез</button><button id=sun aria-pressed="true">Тени</button><button id=world disabled>Весь мир</button><button id=png>PNG ↓</button></footer>
+<header id=bar><b>ZEXORA <em>ISO 0.8</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=note>Встроенные текстуры · для замены выбери JAR или ZIP</small></header>
+<footer id=tools><button id=left>↶ 90°</button><button id=minus>−</button><button id=reset>По центру</button><button id=plus>+</button><button id=right>↷ 90°</button><button id=openVolume>3D · Пещеры</button><button id=cut aria-pressed="false">Разрез</button><button id=sun aria-pressed="true">Тени</button><button id=world disabled>Весь мир</button><button id=png>PNG ↓</button></footer>
+<style>
+#volume{margin:0;padding:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:#0c1420;color:#eef4ff;border:0}
+#volume[open]{display:flex;flex-direction:column}
+#volume canvas{width:100%;height:0;flex:1;min-height:0}
+#volume .row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:8px}
+#volume .sliders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 16px;background:#151f31}
+#volume label{display:grid;grid-template-columns:1fr auto;background:transparent;color:#b2c7de;padding:0;font-size:12px}
+#volume input{grid-column:span 2;width:100%;padding:0;margin:3px 0;accent-color:#81e8c7}
+#volume output{color:#83f1c6;font-variant-numeric:tabular-nums}
+#volume small{padding:5px;max-width:none;flex:none}
+#openVolume,#volume button[aria-pressed=true]{background:#8ef0d0;color:#102d29}
+@media(max-width:650px){#volume .sliders{grid-template-columns:repeat(2,minmax(0,1fr))}#volume button,#volume select{padding:7px;font-size:12px}}
+</style>
+<dialog id="volume">
+<div class="row"><button id="exit3">← ISO</button><button id="solid3" aria-pressed="true">Срез</button><button id="cave3" aria-pressed="false">Пещеры</button><button id="reset3">Сброс</button><button id="less3">−</button><button id="more3">+</button><select id="quality3" aria-label="Качество"><option value="320">Эко</option><option value="540">Среднее</option><option value="800" selected>Высокое</option><option value="1080">Ultra</option><option value="1440">Кино</option></select><button id="save3">PNG</button></div>
+<canvas id="cube"></canvas>
+<small id="tip3">Вращай пальцем или мышью · Два пальца или ПКМ для сдвига · Колесо или щипок для зума</small>
+<div class="sliders">
+<label>Высота Y<output id="yv"></output><input id="ys" type="range" min="-64" max="319" value="319"></label>
+<label>Срез X<output id="xv"></output><input id="xs" type="range"></label>
+<label>Срез Z<output id="zv"></output><input id="zs" type="range"></label>
+<label>Свет<output id="lv"></output><input id="ls" type="range" min="0" max="100" value="86"></label>
+</div>
+</dialog>
 <script>
 'use strict';
 const dec=new TextDecoder(),H=384;let N=192;
@@ -647,12 +671,18 @@ $('cut').onclick=()=>{cut=!cut;$('cut').setAttribute('aria-pressed',cut);render(
 $('sun').onclick=()=>{sun=!sun;reliefCache.clear();$('sun').setAttribute('aria-pressed',sun);render()};
 $('png').onclick=()=>{let a=document.createElement('a');a.download='Zexora.png';a.href=v.toDataURL();a.click()};
 function lock(val){
- busy=val;for(let id of ['go','file','pack','size','left','right','cut','sun','world'])$(id).disabled=val||id==='world'&&!source
+ busy=val;for(let id of ['openVolume','go','file','pack','size','left','right','cut','sun','world'])$(id).disabled=val||id==='world'&&!source
 }
 function demo(){
  for(let x=0;x<N;x++)for(let z=0;z<N;z++){
  const y=Math.floor(65+6*Math.cos(x/12)+4*Math.sin(z/11));
- for(let j=44;j<=y;j++)put(x,j,z,block(j===y?(y<64?'sand':'grass_block'):j>y-4?'dirt':'stone'));
+ const tunnel=Math.abs(z-N/2-6*Math.sin(x/12)),lake=Math.abs(x-N/2-12*Math.sin(z/18));
+ for(let j=17;j<=y;j++){
+ if((j>=28&&j<=37&&tunnel<6)||(j>=28&&j<=43&&lake<9)){
+ if(j<=29)put(x,j,z,block(x<N/2?'water':'lava'));
+ continue
+ }
+ put(x,j,z,block(j===y?(y<64?'sand':'grass_block'):j>y-4?'dirt':'stone'))}
  for(let j=y+1;j<=63;j++)put(x,j,z,water);
  if(y>64&&(x*133+z*217+x*z)%97===0){
  for(let h=1;h<=7;h++)put(x,y+h,z,block('spruce_log'));
@@ -714,4 +744,202 @@ if(typeof location!=='undefined'){
  for(let k of ['x','z'])if(params.has(k)&&Number.isFinite(+params.get(k)))$(k).value=Math.floor(+params.get(k))
 }
 init(+$('size').value);demo();render();reset()
+// Volume coordinates in CPU memory are x + z*N + (Y+64)*N*N.
+function volumeData(){
+ const stride=N*N,packed=new Uint32Array(data.length),palette=new Map(),roof=new Int16Array(stride),lightSources=[];
+ let highest=0,lowest=384;
+ roof.fill(-1);
+ const flags=names.map((name,id)=>((id===water?2:glassIds.has(id)?4:0)|(/^(lava|torch|wall_torch|lantern|glowstone|sea_lantern|shroomlight|soul_torch|soul_lantern|soul_fire|fire)$/.test(name)?8:0))<<16);
+ const solid=names.map((n,i)=>i&&!flags[i]&&!plants.has(i)&&!/(leaves|grass_block_top|vine|snow_layer)/.test(n));
+ for(let j=0;j<stride;j++)for(let h=heights[j];h>=0;h--)if(solid[data[h*stride+j]]){roof[j]=h;break}
+ for(let h=0;h<H;h++)for(let j=0;j<stride;j++){
+ const q=h*stride+j,id=data[q];if(!id)continue;
+ let key=palette.get(id);if(!key){key=palette.size+1;palette.set(id,key)}
+ if(h>highest)highest=h;if(h<lowest)lowest=h;
+ const voidAt=t=>roof[t]>h+1&&!data[h*stride+t];
+ const hidden=roof[j]>h+1;
+ const air=hidden&&!data[q+stride];
+ const side=(j%N&&voidAt(j-1))||(j%N<N-1&&voidAt(j+1))||(j>=N&&voidAt(j-N))||(j<stride-N&&voidAt(j+N));
+ packed[q]=key|flags[id]|(air||side||hidden&&flags[id]?65536:0);
+ if(flags[id]&524288){
+ packed[q]|=0xff000000;
+ if(!data[q+stride]&&lightSources.length<4096)lightSources.push([j%N,j/N|0,h])
+ }
+ }
+ for(let [x,z,h] of lightSources){
+ for(let y=Math.max(0,h-5);y<=Math.min(H-1,h+5);y++)
+ for(let b=Math.max(0,z-5);b<=Math.min(N-1,z+5);b++)
+ for(let a=Math.max(0,x-5);a<=Math.min(N-1,x+5);a++){
+ let q=y*stride+b*N+a;if(!packed[q])continue;
+ const glow=255-42*Math.sqrt((x-a)**2+(z-b)**2+(h-y)**2);
+ if(glow>(packed[q]>>>24))packed[q]=(packed[q]&0xffffff)|((glow|0)<<24)
+ }}
+ const rows=Math.ceil((palette.size+1)/32),atlas3=new Uint32Array(1024*16*rows);
+ for(let [id,idx] of palette)for(let face=0;face<2;face++){
+ const k=idx*2+face,tex=sprite(id,face,0);
+ for(let i=0;i<16;i++)atlas3.set(tex.subarray(i*16,i*16+16),((k>>6)*16+i)*1024+(k%64)*16)
+ }
+ return {packed,atlas3,highest,lowest}
+}
+const frag3=`#version 300 es
+precision highp float;
+precision highp int;
+precision highp usampler3D;
+uniform usampler3D vox;
+uniform sampler2D tiles;
+uniform vec3 upper,lower,centre;
+uniform vec2 angle,pan,res;
+uniform float span,light;
+uniform int caves;
+out vec4 result;
+uint cell(ivec3 p){
+ if(any(lessThan(p,ivec3(lower)))||any(greaterThanEqual(p,ivec3(upper))))return 0u;
+ return texelFetch(vox,p.xzy,0).r;
+}
+void main(){
+ vec2 uv=(gl_FragCoord.xy-res*.5)/res.y;
+ vec3 bg=mix(vec3(.035,.053,.094),vec3(.13,.19,.26),.75+uv.y*.55-length(uv)*.34);
+ float a=angle.x,b=angle.y;
+ vec3 rd=-vec3(sin(a)*cos(b),sin(b),cos(a)*cos(b)),right=vec3(cos(a),0.,-sin(a)),up=cross(right,rd);
+ vec3 ro=centre+right*(uv.x*span+pan.x)+up*(uv.y*span+pan.y)-rd*800.;
+ vec3 inv=1./mix(rd,vec3(.000001),lessThan(abs(rd),vec3(.000001)));
+ vec3 t0=(lower-ro)*inv,t1=(upper-ro)*inv,enter=min(t0,t1),exitV=max(t0,t1);
+ float t=max(enter.x,max(enter.y,enter.z)),stopT=min(exitV.x,min(exitV.y,exitV.z));
+ if(stopT<=t){result=vec4(bg,1.);return;}
+ vec3 start=clamp(ro+rd*(t+.001),lower+.0001,upper-.0001);
+ ivec3 p=ivec3(floor(start)),dir=ivec3(sign(rd));
+ vec3 delta=abs(inv),edge=(vec3(p)+step(vec3(0.),rd)-start)*inv;
+ vec3 normal=enter.x>=max(enter.y,enter.z)?vec3(1,0,0):(enter.y>=enter.z?vec3(0,1,0):vec3(0,0,1));
+ normal*=-sign(rd);
+ float dist=0.,opacity=0.;vec3 sum=vec3(0.);
+ for(int i=0;i<780;i++){
+  if(dist>stopT-t+.01)break;
+  uint info=cell(p);uint id=info&65535u;
+  if(id!=0u&&(caves==0||(info&65536u)!=0u)){
+   vec3 hit=start+rd*dist,local=clamp(hit-vec3(p),0.,.99999);
+   bool horizontal=abs(normal.y)>.5;
+   vec2 st=horizontal?local.xz:vec2(abs(normal.x)>.5?local.z:local.x,1.-local.y);
+   int k=int(id)*2+(horizontal?0:1);
+   vec3 col=texelFetch(tiles,ivec2(k%64,k/64)*16+ivec2(clamp(st,0.,.999)*16.),0).rgb;
+   vec3 npt=hit+normal*.06;
+   float occ=0.;
+   for(int j=1;j<=10;j++){
+    ivec3 q=ivec3(floor(npt+vec3(-.69,1.,-.47)*float(j)));
+    uint s=cell(q);
+    if((s&65535u)!=0u&&(caves==0||(s&65536u)!=0u)){occ=.31;break;}
+   }
+   float glow=float(info>>24u)/255.;
+   float lambert=.76+dot(normal,vec3(.10,.30,-.16));
+   vec3 ambient=mix(vec3(.28,.35,.48),vec3(1.,.99,.94),light);
+   col*=ambient*lambert*(1.-occ);
+   col+=vec3(1.,.49,.14)*glow*(.46+(.7-light)*.4);
+   if((info&524288u)!=0u)col=max(col,vec3(1.,.56,.13));
+   float alpha=(info&131072u)!=0u?.31:((info&262144u)!=0u?.18:1.);
+   sum+=(1.-opacity)*alpha*col;opacity+=(1.-opacity)*alpha;
+   if(opacity>.985)break;
+  }
+  if(edge.x<=min(edge.y,edge.z)){dist=edge.x;edge.x+=delta.x;p.x+=dir.x;normal=vec3(-float(dir.x),0.,0.);}
+  else if(edge.y<=edge.z){dist=edge.y;edge.y+=delta.y;p.y+=dir.y;normal=vec3(0.,-float(dir.y),0.);}
+  else{dist=edge.z;edge.z+=delta.z;p.z+=dir.z;normal=vec3(0.,0.,-float(dir.z));}
+ }
+ result=vec4(sum+bg*(1.-opacity),1.);
+}
+`;
+const vert3=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`;
+function setup3(){
+ const canvas=$('cube'),dialog=$('volume'),pointers=new Map();
+ let gl,program,texA,texB,yaw=0,pitch=0,span=0,px=0,py=0,caves=false,timer=0,frame=0,high=0,low=0;
+ const fail=e=>{$('tip3').textContent='3D · '+e.message+' · Закрой окно и используй «Разрез» в ISO.'};
+ function prepare(){
+ gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,preserveDrawingBuffer:true});
+ if(!gl||gl.isContextLost())throw Error('Недоступен WebGL2');
+ if(!program){
+ program=gl.createProgram();
+ for(let [kind,src] of [[gl.VERTEX_SHADER,vert3],[gl.FRAGMENT_SHADER,frag3]]){
+ const shader=gl.createShader(kind);gl.shaderSource(shader,src);gl.compileShader(shader);
+ if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){program=null;throw Error(gl.getShaderInfoLog(shader))}
+ gl.attachShader(program,shader);gl.deleteShader(shader)
+ }
+ gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS)){program=null;throw Error('Ошибка шейдера')}
+ }
+ gl.useProgram(program);
+ const {packed,atlas3,highest,lowest}=volumeData();
+ if(lowest>highest)throw Error('Сначала выбери участок с блоками');
+ high=highest;low=lowest;
+ if(gl.getParameter(gl.MAX_3D_TEXTURE_SIZE)<H||atlas3.length/1024>gl.getParameter(gl.MAX_TEXTURE_SIZE))throw Error('Слишком большой объём для GPU');
+ function create(unit,type,name){
+ const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(type,tex);
+ gl.texParameteri(type,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(type,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+ gl.uniform1i(gl.getUniformLocation(program,name),unit);return tex
+ }
+ texA=create(0,gl.TEXTURE_3D,'vox');
+ gl.texImage3D(gl.TEXTURE_3D,0,gl.R32UI,N,N,H,0,gl.RED_INTEGER,gl.UNSIGNED_INT,packed);
+ texB=create(1,gl.TEXTURE_2D,'tiles');
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1024,atlas3.length/1024,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(atlas3.buffer));
+ if(gl.getError()!==gl.NO_ERROR)throw Error('Не удалось загрузить блоки на GPU')
+ }
+ function draw3(moving=false){
+ if(!dialog.open||!texB)return;
+ let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+ const ratio=Math.min(devicePixelRatio*1.5,(moving?360:+$('quality3').value)/h,Math.sqrt((moving?165000:3200000)/(w*h)));
+ let W=Math.max(1,Math.round(w*ratio)),B=Math.max(1,Math.round(h*ratio));
+ if(canvas.width!==W||canvas.height!==B){canvas.width=W;canvas.height=B}
+ gl.viewport(0,0,W,B);
+ const loc=k=>gl.getUniformLocation(program,k);
+ const top=Math.min(high+1,+$('ys').value+65),x=+$('xs').value-ox+N/2+1,z=+$('zs').value-oz+N/2+1;
+ gl.uniform3f(loc('lower'),0,0,0);gl.uniform3f(loc('upper'),x,top,z);
+ gl.uniform3f(loc('centre'),N/2,(low+top)*.5,N/2);
+ gl.uniform2f(loc('angle'),yaw,pitch);gl.uniform2f(loc('pan'),px,py);
+ gl.uniform2f(loc('res'),W,B);gl.uniform1f(loc('span'),span);gl.uniform1f(loc('light'),+$('ls').value/100);
+ gl.uniform1i(loc('caves'),+caves);
+ gl.drawArrays(gl.TRIANGLES,0,3)
+ }
+ function redraw3(){
+ if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw3(true)});
+ clearTimeout(timer);timer=setTimeout(()=>draw3(),180)
+ }
+ function sync3(){
+ for(const k of 'yxzl')$(k+'v').textContent=$(k+'s').value+(k==='l'?'%':'');
+ $('solid3').setAttribute('aria-pressed',!caves);$('cave3').setAttribute('aria-pressed',caves);
+ $('tip3').textContent=caves?'Пещеры · Видны поверхности под перекрытиями. Опускай Y для нижних ярусов.':'Перетаскивай для вращения · ПКМ или два пальца для сдвига · Колесо или щипок для зума';
+ redraw3()
+ }
+ function reset3(){
+ yaw=Math.PI/4;pitch=.58;px=py=0;caves=false;
+ span=Math.max(N*1.52/Math.max(.3,canvas.clientWidth/canvas.clientHeight),N*.9+(high-low)*.9);
+ for(const [id,origin] of [['xs',ox],['zs',oz]]){
+ const item=$(id);item.min=origin-N/2;item.max=origin+N/2-1;item.value=item.max
+ }
+ $('ys').value=319;$('ls').value=86;sync3()
+ }
+ function zoom3(f){span=Math.max(5,Math.min(1500,span*f));redraw3()}
+ $('openVolume').onclick=()=>{
+ if(busy)return;clearTimeout(pending);cancelAnimationFrame(anim);wheel=0;
+ dialog.showModal();$('tip3').textContent='Готовлю 3D…';
+ setTimeout(()=>{if(dialog.open)try{prepare();reset3()}catch(e){fail(e)}},40)
+ };
+ $('exit3').onclick=()=>dialog.close();
+ dialog.onclose=()=>{pointers.clear();clearTimeout(timer);if(gl){gl.deleteTexture(texA||null);gl.deleteTexture(texB||null)}texA=texB=null};
+ canvas.onwebglcontextlost=e=>{e.preventDefault();program=null;texA=texB=null;fail(Error('GPU временно недоступен'))};
+ $('reset3').onclick=reset3;$('solid3').onclick=()=>{caves=false;sync3()};$('cave3').onclick=()=>{caves=true;sync3()};
+ $('more3').onclick=()=>zoom3(.75);$('less3').onclick=()=>zoom3(1.33);
+ $('save3').onclick=()=>{if(!texB)return;draw3();let a=document.createElement('a');a.download='Zexora-3D.png';a.href=canvas.toDataURL();a.click()};
+ for(let k of ['xs','zs','ys','ls','quality3'])$(k).oninput=sync3;
+ canvas.oncontextmenu=e=>e.preventDefault();
+ canvas.onwheel=e=>{e.preventDefault();zoom3(Math.exp(Math.max(-.3,Math.min(.3,e.deltaY*.002))))};
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
+ canvas.onpointermove=e=>{
+ const p=pointers.get(e.pointerId);if(!p)return;pointers.set(e.pointerId,e);
+ const q=[...pointers.values()].find(pt=>pt!==e),dx=e.clientX-p.clientX,dy=e.clientY-p.clientY;
+ if(q||e.buttons===2||e.shiftKey){
+ if(q){const d=t=>Math.max(1,Math.hypot(t.clientX-q.clientX,t.clientY-q.clientY));zoom3(d(p)/d(e))}
+ let k=span/canvas.clientHeight/(q?2:1);px-=dx*k;py+=dy*k
+ }else{yaw-=dx*.008;pitch=Math.max(-1.54,Math.min(1.54,pitch+dy*.008))}
+ redraw3()
+ };
+ window.addEventListener('resize',()=>{if(dialog.open)redraw3()})
+}
+setup3();
 </script></html>
