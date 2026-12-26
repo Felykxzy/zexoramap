@@ -1,4 +1,4 @@
-<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 1.5</title>
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 1.6 Stable</title>
 <style>
 html{color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;color:#f5f4ff;background:radial-gradient(ellipse at center,#283448,#0b101c);font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#121828ed;border:1px solid #ffffff24;padding:11px;border-radius:19px;width:max-content;max-width:96vw;box-shadow:0 7px 30px #0004}header{top:12px}footer{bottom:12px}b{letter-spacing:2px;margin:0 9px}em{color:#80e8c4;font-style:normal}button,input,label{font:inherit;color:inherit;background:#283349;border:0;border-radius:10px;padding:10px;cursor:pointer}input{width:88px;cursor:text}label,#go{background:#89f2cd;color:#10291f;font-weight:650}button:hover,label:hover{filter:brightness(1.2)}small{display:block;flex-basis:100%;text-align:center;color:#c6cfe4;max-width:630px}button:disabled{opacity:.5}
@@ -8,7 +8,7 @@ select{font:inherit;color:white;background:#283349;border:0;padding:10px;border-
 @media(max-width:680px){#layers12 button,#layers12 select{font-size:11px;padding:6px;margin:1px}#bar:has(#layers12:not([hidden])) #msg{font-size:10px}#legend12{max-width:110px}}
 </style>
 <canvas id="view"></canvas><div hidden id=aim></div>
-<header id=bar><b>ZEXORA <em>ISO 1.5</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size title="Размер локального 3D. Изометрия охватывает весь мир"><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><div id="layers12" hidden><select id="dim12" aria-label="Измерение"><option value="overworld">Обычный мир</option><option value="the_nether">Незер</option><option value="the_end">Энд</option></select><button id="top12">Карта</button><button id="caves12">Все пещеры</button><button id="ore12" aria-pressed="false">Руды</button><button id="update12">Обновить ZIP</button><input type="file" id="refresh12" accept=".zip,.mca"><div class="row12"><select id="filter13" aria-label="Тип руды" hidden><option value="diamond">Алмазы</option><option value="iron">Железо</option><option value="gold">Золото</option><option value="copper">Медь</option><option value="redstone">Редстоун</option><option value="lapis">Лазурит</option><option value="emerald">Изумруды</option><option value="coal">Уголь</option><option value="ancient">Древние обломки</option><option value="quartz">Кварц</option><option value="all">Все руды</option></select><span id="legend12"></span></div></div><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=tileState></small><small id=note>ISO • Весь мир  /  3D • 96 или 192 блока  /  Текстуры • JAR или ZIP</small></header>
+<header id=bar><b>ZEXORA <em>ISO 1.6</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><button id=packLabel>Текстуры</button><select id=size title="Размер локального 3D. Изометрия охватывает весь мир"><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><div id="layers12" hidden><select id="dim12" aria-label="Измерение"><option value="overworld">Обычный мир</option><option value="the_nether">Незер</option><option value="the_end">Энд</option></select><button id="top12">Карта</button><button id="caves12">Все пещеры</button><button id="ore12" aria-pressed="false">Руды</button><button id="update12">Обновить ZIP</button><input type="file" id="refresh12" accept=".zip,.mca"><div class="row12"><select id="filter13" aria-label="Тип руды" hidden><option value="diamond">Алмазы</option><option value="iron">Железо</option><option value="gold">Золото</option><option value="copper">Медь</option><option value="redstone">Редстоун</option><option value="lapis">Лазурит</option><option value="emerald">Изумруды</option><option value="coal">Уголь</option><option value="ancient">Древние обломки</option><option value="quartz">Кварц</option><option value="all">Все руды</option></select><span id="legend12"></span></div></div><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=tileState></small><small id=note>ISO • Весь мир  /  3D • 96 или 192 блока  /  Текстуры • JAR или ZIP</small></header>
 <footer id=tools><button id=left>↶ 90°</button><button id=minus>−</button><button id=reset>По центру</button><button id=plus>+</button><button id=right>↷ 90°</button><button id=openVolume>3D участка</button><button id=cut hidden></button><button id=sun aria-pressed="true">Тени</button><button id=world disabled>Весь мир</button><button id=png>PNG ↓</button></footer>
 <style>
 #volume{margin:0;padding:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:#0c1420;color:#eef4ff;border:0}
@@ -23,6 +23,31 @@ select{font:inherit;color:white;background:#283349;border:0;padding:10px;border-
 #openVolume,#volume button[aria-pressed=true]{background:#8ef0d0;color:#102d29}
 @media(max-width:650px){#volume .sliders{grid-template-columns:1fr}#volume button,#volume select{padding:7px;font-size:12px}}
 </style>
+<style>
+#assets16{box-sizing:border-box;width:min(470px,94vw);max-height:88dvh;padding:22px;border-radius:22px;color:#f2f5fc;border:1px solid #42516b;background:#141e30;box-shadow:0 24px 90px #0009}
+#assets16::backdrop{background:#060b15b8;backdrop-filter:blur(5px)}
+#assets16 h2{font-size:21px;margin:3px 0 18px}#close16{float:right;padding:6px 12px}
+#assets16 p,#assets16 summary,#missing16{font-size:13px;line-height:1.55;color:#bacadf;overflow-wrap:anywhere}
+#assets16 label{display:block;margin:10px 0;text-align:center;font-weight:650}
+#assets16 label+label{background:#30425b;color:white}
+#assets16 input{display:none}#assets16 code{user-select:all;color:#b6f1dc}
+#assets16 #packStatus16{color:#87edcb}#packTitle16{overflow-wrap:anywhere}
+#remove16{font-size:13px;margin-top:18px}
+#assets16 button:disabled{opacity:.48}
+</style>
+<dialog id="assets16">
+<button id="close16" aria-label="Закрыть">×</button>
+<h2>Текстуры блоков</h2>
+<strong id="packTitle16">Встроенные материалы</strong>
+<p id="packStatus16" role="status">Выбери клиент Java или папку с версиями игры.</p>
+<label>Открыть JAR или ZIP<input type=file id=pack accept=".zip,.jar"></label>
+<label>Найти JAR в папке<input type=file id=folder16 webkitdirectory multiple></label>
+<p>Для Prism на Windows вставь этот путь в адресную строку Проводника</p>
+<p><code>%APPDATA%\PrismLauncher\libraries\com\mojang\minecraft</code></p>
+<p>Выбери папку нужной версии. Если версий несколько, карта попробует более новые первыми. Файлы читаются локально. В кэше сохраняются картинки блоков, название пака и число пропущенных файлов.</p>
+<details><summary id="packStats16">Проверка покрытия</summary><p id="missing16"></p></details>
+<button id="remove16" disabled>Вернуть встроенные и очистить кэш</button>
+</dialog>
 <dialog id="volume">
 <div class="row"><button id="exit3">← ISO</button><button id="solid3" aria-pressed="true">Поверхность</button><button id="cave3" aria-pressed="false">Пещеры</button><button id="reset3">Сброс</button><button id="less3">−</button><button id="more3">+</button><select id="quality3" aria-label="Качество"><option value="320">Эко</option><option value="540">Среднее</option><option value="800">Высокое</option><option value="1080" selected>Ultra</option><option value="1440">Кино</option></select><output id="resolution3"></output><button id="save3">PNG</button></div>
 <canvas id="cube"></canvas>
@@ -493,6 +518,7 @@ function put(x,y,z,c){
 }
 function candidates(n,face){
  if(n.endsWith('_wall_sign'))return candidates(n.replace('_wall_sign','_planks'),face);
+ if(['chest','ender_chest','trapped_chest','oxidized_copper_chest'].includes(n))return ['entity_'+n+'_'+(face===1?'front':face?'side':'top'),n,n==='ender_chest'?'obsidian':n==='oxidized_copper_chest'?'oxidized_copper':'oak_planks'];
  const plain=n.replace(/^waxed_/,'').replace(/^infested_/,'');
  if(plain!==n)return [n,...candidates(plain,face)];
  const matched=n.match(/^(.+)_(wall|stairs|slab|fence_gate|fence|pressure_plate|button|sign|wall_sign)$/);
@@ -501,26 +527,30 @@ function candidates(n,face){
  if(parent==='smooth_quartz'||parent==='smooth_sandstone'||parent==='smooth_red_sandstone')return candidates(parent,face);
  const other=({glass_pane:'glass',bubble_column:'water_still',smooth_sandstone:'sandstone_top',smooth_red_sandstone:'red_sandstone_top',smooth_quartz:'quartz_block_bottom',quartz_block:face?'quartz_block_side':'quartz_block_top',grass_path:'dirt_path_top',podzol:face?'podzol_side':'podzol_top',mycelium:face?'mycelium_side':'mycelium_top',wall_torch:'torch',wheat:'wheat_stage7',potatoes:'potatoes_stage3',carrots:'carrots_stage3',beetroots:'beetroots_stage3',bamboo:'bamboo_stalk',sugar_cane:'sugar_cane',crimson_nylium:face?'crimson_nylium_side':'crimson_nylium',warped_nylium:face?'warped_nylium_side':'warped_nylium',nether_portal:'nether_portal',jack_o_lantern:face?'jack_o_lantern':'pumpkin_top',campfire:'campfire_log',tall_grass:'tall_grass_bottom',large_fern:'large_fern_bottom',lily_pad:'lily_pad',end_stone_bricks:'end_stone_bricks'})[n];
 
+ const more=({moss_carpet:'moss_block',pale_moss_carpet:'pale_moss_block',shelf_mushroom:'shelf_mushroom_particle',cocoa:'cocoa_stage2',suspicious_gravel:'suspicious_gravel_0',suspicious_sand:'suspicious_sand_0',sulfur_spike:'sulfur_spike_up_tip',lectern:face?'lectern_sides':'lectern_top',dispenser:face?'dispenser_front':'furnace_top',potted_dandelion:'flower_pot',grindstone:face?'grindstone_side':'grindstone_round',hopper:face?'hopper_outside':'hopper_top',cartography_table:face?'cartography_table_side1':'cartography_table_top',dried_ghast:face?'dried_ghast_hydration_0_north':'dried_ghast_hydration_0_top',end_portal:'sky_end',end_gateway:'sky_end',dragon_wall_head:'black_concrete',chain:'iron_chain',iron_chain:'chain',short_grass:'grass',grass:'short_grass',grass_path:'dirt_path_top',bricks:'brick',snow_block:'snow',sugar_cane:'reeds',cobweb:'web',lily_pad:'waterlily',oak_sign:'oak_planks',bamboo_sapling:'bamboo_stage0',dripstone_block:'dripstone_block',mushroom_stem:'mushroom_stem',smooth_basalt:'basalt_side',budding_amethyst:'amethyst_block',end_portal_frame:face?'end_portal_frame_side':'end_portal_frame_top',enchanting_table:face?'enchanting_table_side':'enchanting_table_top',stonecutter:face?'stonecutter_side':'stonecutter_top',rail:'rail',redstone_wire:'redstone_dust_dot',nether_wart:'nether_wart_stage2',sweet_berry_bush:'sweet_berry_bush_stage3',fire:'fire_0',soul_fire:'soul_fire_0',campfire:'campfire_log_lit',lightning_rod:'lightning_rod',end_rod:'end_rod',pointed_dripstone:'pointed_dripstone_up_tip',cave_vines_plant:'cave_vines_plant',pumpkin:face?'pumpkin_side':'pumpkin_top',melon:face?'melon_side':'melon_top',sculk_sensor:face?'sculk_sensor_side':'sculk_sensor_top',azalea:face?'azalea_side':'azalea_top',flowering_azalea:face?'flowering_azalea_side':'flowering_azalea_top'})[n];
  const base=n.replace(/_(stairs|slab|fence|fence_gate|button|pressure_plate)$/,'');
- const alias=({snow_block:'snow',snow:'snow',dirt_path:face?'dirt_path_side':'dirt_path_top',bricks:'bricks',magma_block:'magma',farmland:face?'dirt':'farmland',crafting_table:face?'crafting_table_side':'crafting_table_top',furnace:face?'furnace_front':'furnace_top',cactus:face?'cactus_side':'cactus_top',barrel:face?'barrel_side':'barrel_top',chest:'oak_planks',torch:'torch',hay_block:face?'hay_block_side':'hay_block_top',smooth_stone_slab:'smooth_stone',grass_block:face?'grass_block_side':'grass_block_top'})[n];
- return [other,alias,n.endsWith('_carpet')?n.replace('_carpet','_wool'):n.endsWith('glass_pane')?n.slice(0,-5):'',root==='brick'?'bricks':root,root?root+'_planks':'',n==='water'?'water_still':n==='lava'?'lava_still':n==='grass_block'?(face?'grass_block_side':'grass_block_top'):n.endsWith('_wood')?n.replace(/_wood$/,'_log'):n.endsWith('_door')?n+'_bottom':n==='dirt_path'?(face?'dirt_path_side':'dirt_path_top'):'',n+(face?'_side':'_top'),n,base+'_planks',base,base+'s',base.replace(/_brick$/,'_bricks'),base.replace(/_tile$/,'_tiles'),n+'_bottom'].filter(Boolean)
+ const alias=({snow_block:'snow',snow:'snow',dirt_path:face?'dirt_path_side':'dirt_path_top',bricks:'bricks',magma_block:'magma',farmland:face?'dirt':'farmland',crafting_table:face?'crafting_table_side':'crafting_table_top',furnace:face===1?'furnace_front':face?'furnace_side':'furnace_top',cactus:face?'cactus_side':'cactus_top',barrel:face?'barrel_side':'barrel_top',chest:'oak_planks',torch:'torch',hay_block:face?'hay_block_side':'hay_block_top',smooth_stone_slab:'smooth_stone',grass_block:face?'grass_block_side':'grass_block_top'})[n];
+ return [other,alias,n.endsWith('_carpet')?n.replace('_carpet','_wool'):n.endsWith('glass_pane')?n.slice(0,-5):'',root==='brick'?'bricks':root,root?root+'_planks':'',n==='water'?'water_still':n==='lava'?'lava_still':n==='grass_block'?(face?'grass_block_side':'grass_block_top'):n.endsWith('_wood')?n.replace(/_wood$/,'_log'):n.endsWith('_door')?n+'_bottom':n==='dirt_path'?(face?'dirt_path_side':'dirt_path_top'):'',n+(face?'_side':'_top'),n,base+'_planks',base,base+'s',base.replace(/_brick$/,'_bricks'),base.replace(/_tile$/,'_tiles'),n+'_bottom',more,n.endsWith('_bed')?n.replace('_bed','_wool'):'',n.endsWith('_wall_banner')?n.replace('_wall_banner','_wool'):'',n.endsWith('_hyphae')?n.replace('_hyphae','_stem'):''].filter(Boolean)
 }
 async function textures(){
+ const seq=packSeq16,bank=files;
  let count=0;
  const used=new Set(materials);for(let i=0;i<data.length;i++)if(data[i])used.add(data[i]);
  const tmp=document.createElement('canvas');tmp.width=tmp.height=16;let c=tmp.getContext('2d');c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
  const needed=new Set();
  if(files.has('grass_block_side_overlay'))needed.add('grass_block_side_overlay');
- for(let id of used)for(let face of [0,1]){
+ used.delete(0);for(let id of used)for(let face of [0,1,2]){
  const key=candidates(names[id],face).find(n=>n&&files.has(n));if(key)needed.add(key)
  }
  for(let k of needed){
- if(!packs.has(k)){
+ if(seq!==packSeq16)return;
+ if(!packs.has(k)||packs.get(k)===default16.get(k)){
  try{
- let raw=await files.get(k)(),d=new DataView(raw.buffer,raw.byteOffset,raw.length);
+ let raw=await bank.get(k)(),d=new DataView(raw.buffer,raw.byteOffset,raw.length);
  if(d.getUint32(0)!==0x89504e47||d.getUint32(16)>1024||d.getUint32(20)>8192)continue;
  let b=await createImageBitmap(new Blob([raw],{type:'image/png'}));
- c.clearRect(0,0,16,16);c.drawImage(b,0,0,b.width,Math.min(b.width,b.height),0,0,16,16);packs.set(k,c.getImageData(0,0,16,16).data);
+ if(seq!==packSeq16){b.close();return}
+ c.clearRect(0,0,16,16);c.drawImage(b,0,0,b.width,Math.min(b.width,b.height),0,0,16,16);packs.set(k,c.getImageData(0,0,16,16).data);hd11.delete(k);loaded16++;
  if(b.width>=32&&hd11.size<1800){
  const n=b.width>=64?64:32,aux=document.createElement('canvas');aux.width=aux.height=n;
  const h=aux.getContext('2d');h.imageSmoothingQuality='high';h.drawImage(b,0,0,b.width,Math.min(b.width,b.height),0,0,n,n);
@@ -531,8 +561,12 @@ async function textures(){
  }
  count++
  }
- if(files.size){
- let matched=0;for(const id of used)if([0,1].every(face=>candidates(names[id],face).some(t=>packs.has(t))))matched++;
+ if(seq!==packSeq16)return;
+ if(files.size||default16.size){
+ const missed=[...used].filter(id=>id&&![0,1,2].every(face=>candidates(names[id],face).some(t=>packs.has(t)))).map(i=>names[i]).sort();
+ $('missing16').textContent=missed.length?'Встроенные грани · '+missed.join(', '):'Для всех проверенных блоков найдены картинки.';
+ $('packStats16').textContent='Покрытие · '+(used.size-missed.length)+' / '+used.size+' · HD '+hd11.size;
+ let matched=0;for(const id of used)if([0,1,2].every(face=>candidates(names[id],face).some(t=>packs.has(t))))matched++;
  $('note').textContent='Пак · '+matched+' из '+used.size+' материалов целиком · HD-файлов '+hd11.size+' · остальные грани встроенные'
  }
  sprites.clear();mips11.clear()
@@ -661,7 +695,7 @@ function sprite(id,face,shade,variant=0){
  const wood=/planks|fence|door|stairs|slab|pressure_plate/.test(n)&&/oak|birch|jungle|acacia|spruce|mangrove|cherry|bamboo|warped|crimson/.test(n);
  const log=/log|_wood|_stem/.test(n),masonry=/brick|cobble|tile/.test(n);
  const stone=/stone|slate|tuff|granite|diorite|andesite|ore|gravel/.test(n);
- const tint=(leaf||grass||liquid||n==='vine')&&!(face&&n==='grass_block')&&!/cherry|azalea/.test(n);
+ const tint=(leaf||grass||liquid||n==='vine'||n==='lily_pad')&&!(face&&n==='grass_block')&&!/cherry|azalea|poplar|pale_oak/.test(n);
  const base=[color>>16,(color>>8)&255,color&255],out=new Uint32Array(256);
  for(let i=0;i<256;i++){
  let x=i%16,y=i>>4,seed=variant*41+face;
@@ -669,7 +703,7 @@ function sprite(id,face,shade,variant=0){
  let rgb=base,mul=.94+.12*fine,add=0;
  if(tex&&tex[i*4+3]>0){
  rgb=[0,1,2].map(k=>tex[i*4+k]*(tint?base[k]/154:1));mul=1;
- if(leaf)mul*=.95+.036*variant;
+ if(leaf)mul*=.96+.032*variant;
  if(n==='grass_block'&&face&&packs.has('grass_block_side_overlay')){
  const over=packs.get('grass_block_side_overlay'),weight=over[i*4+3]/255;
  for(let k=0;k<3;k++)rgb[k]=rgb[k]*(1-weight)+over[i*4+k]*base[k]*weight/170
@@ -783,7 +817,7 @@ function flora(name,variant,x,y,tex=packs.get(name)||packs.get(name+'_bottom')){
  const i=(y*16+x)*4;
  if(tex){
  if(tex[i+3]<64)return 0;
- const tint=/grass|fern/.test(name);
+ const tint=/grass|fern|vine/.test(name);
  return 0xff000000|(tex[i]*(tint?.65:1)|0)|((tex[i+1]*(tint?.94:1)|0)<<8)|((tex[i+2]*(tint?.35:1)|0)<<16)
  }
  if(/torch/.test(name))return x>=7&&x<=8&&y>4?(y<9?0xff58dbff:0xff386487):0;
@@ -1076,7 +1110,7 @@ function drawLandscape(context,W,B,L,U,unit,lists){
  if(visible[0]?.c.underground){underPaint13(out,W,B,unit,visible,order,grid);return image}
  const cache=new Map();
  const ore=ores12?names.map(oreColor12):[];
- const green11=names.map(n=>/grass_block|_leaves$|vine|short_grass|tall_grass|fern/.test(n)&&!/cherry|azalea/.test(n));
+ const green11=names.map(n=>/grass_block|_leaves$|vine|short_grass|tall_grass|fern/.test(n)&&!/cherry|azalea|poplar|pale_oak/.test(n));
  const emissive11=names.map(n=>/lava|lantern|torch|shroomlight|glowstone/.test(n));
  let lighting,column,env,wx,wz,wall14=0;
  function paint(id,face,shade,variant,bx,by){
@@ -1222,7 +1256,15 @@ function fetchTile12(key,lod){
  schedule()
  };
  painter12.onerror=()=>{syncTiles12=true;cancelPaint12();schedule()};
- painter12.postMessage({list,halo,u:(a-b)*2-1024,v:a+b-1280,rot,sun,ores12,filter13,names,plants,glassIds,water,packs,colors,path10,climate11,sea11})
+ const usedPack=new Map();
+ if(packs.size){
+ const ids=new Set();for(const c of list)for(const id of c.palette)ids.add(id);
+ for(const id of ids)for(const side of [0,1,2]){
+ const k=candidates(names[id],side).find(k=>packs.has(k));if(k)usedPack.set(k,packs.get(k))
+ }
+ if(packs.has('grass_block_side_overlay'))usedPack.set('grass_block_side_overlay',packs.get('grass_block_side_overlay'))
+ }
+ painter12.postMessage({list,halo,u:(a-b)*2-1024,v:a+b-1280,rot,sun,ores12,filter13,names,plants,glassIds,water,packs:usedPack,colors,path10,climate11,sea11})
  }catch{syncTiles12=true;cancelPaint12();return overviewTile(key,lod)}
  }
  for(const k of [1,2,4,8,16]){
@@ -1313,7 +1355,10 @@ function startAtlas(f,refresh=false,preserve=false){
  $('progress').textContent=(end?'Готово':'Рендер')+' · '+m.done+' / '+m.total+' · Чанков на карте '+surfaces+(previous?' · Изменено '+m.updated:'')+(m.errors?' · Ошибок '+m.errors:'');
  if(end){
  running12=false;valid12=!m.errors;$('update12').disabled=false;
- if(files.size)textures().then(()=>{if(run===epoch){stamp++;flush9();schedule()}});
+ if(files.size||default16.size){
+ const before=loaded16;
+ textures().then(()=>{if(run===epoch&&loaded16!==before){stamp++;flush9();schedule()}})
+ }
  if(worldMode||overviewPending)fitWorld();
  if(!surfaces)$('msg').textContent='Нет данных в выбранном измерении'
  }
@@ -1611,7 +1656,7 @@ async function show(f=null,keep=false,target=null){
  info=ok?N+' × '+N+' · Чанков '+ok+' · Ошибок '+bad+(bad?' · '+issue:''):issue||'Нет чанков. Введи X и Z дома.';
  $('x').value=x;$('z').value=z
  }else demo();
- if(files.size)await textures();
+ if(files.size||default16.size)await textures();
  lastInfo=info;msg.textContent=info;
  if(target){
  let [a,b]=rotXZ(x-ox,z-oz);dx+=(a-b)*8*zoom;dy+=(a+b)*4*zoom
@@ -1628,11 +1673,115 @@ async function show(f=null,keep=false,target=null){
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)show(f)};
 $('go').onclick=()=>source&&!cut?jump12(Math.floor(+$('x').value),Math.floor(+$('z').value)):source?show():$('file').click();
 $('size').onchange=()=>show();
-$('pack').onchange=async e=>{
- const f=e.target.files[0];if(!f)return;e.target.value='';lock(true);
- try{$('note').textContent='Подбираю текстуры…';files=await index(f,true);packs.clear();hd11.clear();await textures();stamp++;flush9();render()}
- catch(err){$('note').textContent=err.message}finally{lock(false)}
+let packSeq16=0,packet16=null,loaded16=0;
+function clientJars16(list){
+ const jar=Array.from(list).filter(f=>/\.jar$/i.test(f.name)&&!/(?:server|natives|sources|javadoc|installer|forge-|fabric-)/i.test(f.name));
+ const rank=f=>/(?:^|\/)libraries\/com\/mojang\/minecraft\/|(?:^|\/)versions\//i.test(f.webkitRelativePath||'')?2:/^(?:minecraft[-_.]|\d+\.)/i.test(f.name)?1:0;
+ return jar.filter(f=>rank(f)>0||jar.length===1).sort((a,b)=>rank(b)-rank(a)||b.name.localeCompare(a.name,'en',{numeric:true})||b.lastModified-a.lastModified)
+}
+function cache16(action,entry){
+ return new Promise((resolve,reject)=>{
+ const req=indexedDB.open('zexora-iso-materials-v1'+(default16.size?'-26-3':''),1);
+ req.onupgradeneeded=()=>req.result.createObjectStore('textures');
+ req.onerror=req.onblocked=()=>reject(Error('Кэш недоступен'));
+ req.onsuccess=()=>{
+ const db=req.result;
+ try{
+ const tx=db.transaction('textures',action==='read'?'readonly':'readwrite'),store=tx.objectStore('textures');
+ const r=action==='read'?store.get('active'):action==='clear'?store.delete('active'):store.put(entry,'active');
+ tx.oncomplete=()=>{db.close();resolve(r.result)};
+ tx.onabort=tx.onerror=()=>{db.close();reject(Error('Кэш недоступен'))}
+ }catch(e){db.close();reject(e)}
+ }
+ })
+}
+async function collect16(f,progress){
+ const archive=await index(f,true),png=new Map(),missing=[];
+ if(archive.size>12000)throw Error('Слишком много файлов в паке');
+ let bytes=0,i=0;
+ const entries=[...archive];
+ for(let b=0;b<entries.length;b+=6){
+ const batch=await Promise.all(entries.slice(b,b+6).map(async ([name,get])=>{
+ try{
+ const buf=await get(),d=new DataView(buf.buffer,buf.byteOffset,buf.length);
+ if(d.getUint32(0)!==0x89504e47||d.getUint32(4)!==0x0d0a1a0a||!d.getUint32(16)||!d.getUint32(20)||d.getUint32(16)>1024||d.getUint32(20)>8192)throw Error();
+ return [name,buf.slice()]
+ }catch{missing.push(name);return null}
+ }));
+ for(const pair of batch)if(pair){
+ bytes+=pair[1].byteLength;
+ if(bytes>100*1024*1024)throw Error('Пак больше 100 МБ после распаковки. Выбери обычный JAR.');
+ png.set(...pair)
+ }
+ i+=batch.length;
+ if(!(b%60)||i===archive.size){progress(i,archive.size);await new Promise(r=>setTimeout(r,0))}
+ }
+ if(!png.size)throw Error('Нет читаемых PNG блоков. Старые текстуры сохранены.');
+ return {name:f.name,png,skipped:missing.length}
+}
+function packStatus16(text){
+ $('packStatus16').textContent=text;$('note').textContent=text
+}
+function deck16(entry){
+ packet16=entry;
+ files=new Map();
+ for(const [name,raw] of entry?.png||[])files.set(name,()=>raw);
+ packs.clear();hd11.clear();sprites.clear();mips11.clear();
+ for(const [key,tex] of default16)packs.set(key,tex);for(const [key,tex] of high16)hd11.set(key,tex);
+ $('packLabel').textContent=entry||default16.size?'Текстуры ✓':'Текстуры';
+ $('packTitle16').textContent=entry?entry.name+' · '+files.size+' PNG'+(entry.skipped?' · пропущено '+entry.skipped:''):default16.size?'Minecraft Java 26.3 · 1 300 текстур блоков':'Встроенные материалы';
+ $('missing16').textContent='';$('packStats16').textContent='';
+ $('remove16').disabled=!entry;
+}
+async function install16(entry,save){
+ const seq=++packSeq16,old=packet16;
+ deck16(entry);
+ if(entry||default16.size){
+ try{await textures()}catch(e){if(seq===packSeq16){deck16(old);if(old)await textures()}throw e}
+ if(seq!==packSeq16)return;
+ }
+ stamp++;flush9();lastSheet=null;render();schedule();
+ let note=entry?'Текстуры загружены':default16.size?'Minecraft Java 26.3 · 1 300 текстур блоков':'Встроенные материалы';
+ if(save){
+ try{await cache16(entry?'write':'clear',entry);if(entry)note+=' · сохранены в этом браузере'}
+ catch{note+=entry?' · только до закрытия страницы':' · не удалось удалить кэш'}
+ }else if(entry)note+=' из кэша';
+ if(seq===packSeq16)packStatus16(note)
+}
+async function choose16(list,folder){
+ if(busy||!list.length)return;
+ const candidates=folder?clientJars16(list):Array.from(list);
+ if(!candidates.length){packStatus16('JAR не найден. Укажи папку с версией Minecraft Java.');return}
+ lock(true);$('folder16').disabled=$('remove16').disabled=true;
+ let error;
+ try{
+ for(const f of candidates){
+ try{
+ packStatus16('Проверяю '+f.name);
+ const entry=await collect16(f,(i,n)=>packStatus16('Читаю PNG · '+i+' / '+n));
+ await install16(entry,true);return
+ }catch(e){error=e}
+ }
+ packStatus16(error?.message||'Клиент не найден')
+ }finally{lock(false);$('folder16').disabled=false;$('remove16').disabled=!packet16}
+}
+$('packLabel').onclick=()=>$('assets16').showModal();
+$('close16').onclick=()=>$('assets16').close();
+for(const id of ['pack','folder16'])$(id).onchange=e=>{
+ const list=Array.from(e.target.files);e.target.value='';choose16(list,id==='folder16')
 };
+$('remove16').onclick=async()=>{
+ if(busy)return;lock(true);
+ try{await install16(null,true)}finally{lock(false)}
+};
+async function restore16(){
+ if(typeof indexedDB==='undefined')return;
+ const seq=packSeq16;
+ try{
+ const entry=await cache16('read');
+ if(seq===packSeq16&&!busy&&entry?.png instanceof Map&&entry.png.size){await install16(entry,false)}
+ }catch{packStatus16('Кэш текстур недоступен. Можно выбрать JAR вручную.')}
+}
 $('world').onclick=()=>{clearTimeout(pending);cut=false;$('cut').setAttribute('aria-pressed','false');render();fitWorld()};
 if(typeof location!=='undefined'){
  const params=new URLSearchParams(location.hash.slice(1));
@@ -1680,7 +1829,7 @@ $('dim12').onchange=async e=>{
  const dim=e.target.value;
  try{
  const next=await index(activeZip,false,dim);
- dimension12=dim;source=next;mode12=dim==='the_nether'?'underground':'surface';ores12=false;cut=false;$('cut').setAttribute('aria-pressed','false');
+ dimension12=dim;source=next;mode12='surface';ores12=false;cut=false;$('cut').setAttribute('aria-pressed','false');
  regionCache.clear();decoded.clear();localFresh12=false;
  sync12();startAtlas(activeZip)
  }catch{$('msg').textContent='В архиве нет этого измерения';sync12()}
@@ -1697,7 +1846,47 @@ $('refresh12').onchange=async e=>{
  }catch{$('progress').textContent='Не нашёл это измерение в новом ZIP'}
 };
 
+const default16=new Map(),high16=new Map();
+function bundle16(raw){
+ for(const [name,[n,str]] of Object.entries(raw)){
+ const bytes=Uint8ClampedArray.from(atob(str),s=>s.charCodeAt(0));
+ const tile=(key,src)=>{
+ default16.set(key,src);packs.set(key,src)
+ };
+ if(name.startsWith('entity_')){
+ for(const face of ['top','front','side']){
+ const t=new Uint8ClampedArray(1024);
+ for(let i=0;i<256;i++){
+ const x=i%16,y=i>>4;
+ const u=face==='side'?Math.floor(x*14/16):14+Math.floor(x*14/16);
+ const v=face==='top'?Math.floor(y*14/16):y<5?14+y:33+Math.floor((y-5)*10/11);
+ const j=(v*n+u)*4;
+ t.set(bytes.subarray(j,j+4),4*i)
+ }
+ tile(name+'_'+face,t)
+ }
+ continue
+ }
+ if(n===16){tile(name,bytes);continue}
+ const t=new Uint8ClampedArray(1024);
+ for(let i=0;i<256;i++){
+ const j=(Math.floor((i%16+.5)*n/16)+Math.floor(((i>>4)+.5)*n/16)*n)*4;
+ t.set(bytes.subarray(j,j+4),4*i)
+ }
+ tile(name,t);
+ if(n<=64){const h={k:name,n,raw:bytes};high16.set(name,h);hd11.set(name,h)}
+ }
+ if(default16.size){
+ $('remove16').disabled=true;
+ $('packTitle16').textContent='Minecraft Java 26.3 · 1 300 текстур блоков';
+ packStatus16('Minecraft Java 26.3 · текстуры встроены');
+ $('packLabel').textContent='Текстуры ✓'
+ }
+}
+bundle16(/*private16*/{});
+
 init(+$('size').value);demo();render();reset()
+restore16();
 // Volume coordinates in CPU memory are x + z*N + (Y+64)*N*N.
 function volumeData(){
  const stride=N*N,packed=new Uint32Array(data.length),palette=new Map(),roof=new Int16Array(stride),lightSources=[];

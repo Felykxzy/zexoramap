@@ -210,3 +210,24 @@ test('ISO 1.5 resource pack overrides built-in texture without corrupting varian
  packs.set('oxidized_cut_copper',new Uint8Array(1024).fill(255));sprites.clear();
  assert.notDeepEqual(sprite(0,0,0),original);
 });
+
+test('ISO 1.6 finds a client in Prism and ignores unrelated launcher jars',()=>{
+ const find=runInNewContext(between('function clientJars16(', 'function cache16(')+';clientJars16');
+ const items=['minecraft-26.2-client.jar','minecraft-26.3-client.jar','minecraft-26.3-server.jar','minecraft-26.3-sources.jar','world.zip','other.jar'].map(name=>({name,webkitRelativePath:'picked/'+name}));
+ assert.deepEqual(Array.from(find(items),(x:any)=>x.name),['minecraft-26.3-client.jar','minecraft-26.2-client.jar']);
+});
+test('ISO 1.6 caches only block PNGs, rejects unrelated or damaged files',async()=>{
+ const good=new Uint8Array(34),dv=new DataView(good.buffer);
+ dv.setUint32(0,0x89504e47);dv.setUint32(4,0xd0a1a0a);dv.setUint32(16,16);dv.setUint32(20,16);
+ const collect=runInNewContext(between('async function collect16(', 'function packStatus16(')+';collect16',{
+ index:async()=>new Map([['stone',async()=>good],['broken',async()=>new Uint8Array(2)]]),setTimeout
+ });
+ const entry=await collect({name:'client.jar'},()=>{});
+ assert.equal(entry.skipped,1);assert.equal(entry.png.size,1);assert.ok(entry.png.has('stone'));
+ assert.deepEqual(Object.keys(entry).sort(),['name','png','skipped']);
+});
+test('ISO 1.6 repo does not bundle private pack or world data',()=>{
+ assert.ok(page.includes('bundle16(/*private16*/{});'));
+ assert.ok(page.length<165000);
+ assert.ok(!page.includes('world (1).zip'));
+});
