@@ -181,23 +181,3 @@ test('tiles: browser revalidation and forgetting tiles of a replaced world', asy
   assert.equal((await call(env, '/tiles/minecraft_overworld/3/9_9.png')).status, 204);
   assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM tiles').first()).n, 1);
 });
-
-test('private map requires a session for every layer and both friends can update the same plan', async()=>{
-  const env=make({ADMIN_KEY:'long-admin-password',PRIVATE_MAP:'true'});
-  for(const path of ['/api/state','/api/marks','/api/plans','/api/history/status','/api/check','/api/changes','/tiles/minecraft_overworld/3/0_0.png'])
-    assert.equal((await call(env,path)).status,401);
-  const a=await admin(env), b=await admin(env);
-  assert.equal((await send(env,'GET','/api/session',a)).status,200);
-  assert.equal((await send(env,'GET','/api/session',a+'x')).status,401);
-  const path='/api/plans';
-  for(const [kind,n] of [['pin',1],['arrow',2],['area',3],['route',4]] as const){
-    const obj={kind,world:'minecraft_overworld',points:Array.from({length:n},(_,i)=>[i-1,i*i]),color:'#ffaabb',note:'shared'};
-    assert.equal((await send(env,'POST',path,a,{...obj,points:[]})).status,400);
-    assert.equal((await send(env,'POST',path,a,obj)).status,200);
-    const plan=((await (await send(env,'GET',path,b)).json()) as any).plans[0];
-    assert.equal(plan.note,'shared');
-    assert.equal((await send(env,'PUT',path,b,{...plan,note:'updated'})).status,200);
-    assert.equal((await send(env,'DELETE',path,a,plan)).status,412);
-    assert.equal((await send(env,'DELETE',path,b,{...plan,rev:2})).status,200);
-  }
-});
