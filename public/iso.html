@@ -1,4 +1,4 @@
-<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 0.6</title>
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 0.7</title>
 <style>
 html{color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;color:#f5f4ff;background:radial-gradient(ellipse at center,#283448,#0b101c);font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#121828ed;border:1px solid #ffffff24;padding:11px;border-radius:19px;width:max-content;max-width:96vw;box-shadow:0 7px 30px #0004}header{top:12px}footer{bottom:12px}b{letter-spacing:2px;margin:0 9px}em{color:#80e8c4;font-style:normal}button,input,label{font:inherit;color:inherit;background:#283349;border:0;border-radius:10px;padding:10px;cursor:pointer}input{width:88px;cursor:text}label,#go{background:#89f2cd;color:#10291f;font-weight:650}button:hover,label:hover{filter:brightness(1.2)}small{display:block;flex-basis:100%;text-align:center;color:#c6cfe4;max-width:630px}button:disabled{opacity:.5}
@@ -6,7 +6,7 @@ select{font:inherit;color:white;background:#283349;border:0;padding:10px;border-
 #aim{position:fixed;left:50%;top:50%;pointer-events:none;width:10px;height:10px;border:1.5px solid white;box-shadow:0 0 0 1px #0009;border-radius:50%;transform:translate(-50%,-50%);opacity:.8}#progress{color:#82dfc3}#progress:empty{display:none}#bar,#tools{backdrop-filter:blur(15px);gap:6px}#tools{max-width:96vw}#world{color:#87efcb;border:1px solid #539e8a}#bar small{flex-basis:100%}#bar{max-width:min(790px,96vw)}#bar input{width:78px}#bar input[type=file]{display:none}#note{font-size:11px}#aim{background:#0003}body{overflow:hidden}canvas:active{cursor:grabbing}button:focus-visible{outline:2px solid #87efcb}@media(max-width:580px){#bar{width:96vw}#bar small{font-size:11px}#bar input{width:68px}#tools{gap:4px}#tools button{font-size:12px;padding:8px 6px}#bar,#tools{border-radius:13px}}@media(max-width:540px){#bar{box-sizing:border-box;display:grid;grid-template-columns:auto auto auto auto;max-width:calc(100vw - 14px)}#bar b{grid-column:span 2;text-align:center}#bar small{grid-column:1/-1}#bar input{width:100%;min-width:0}#bar label{text-align:center}#bar .coord{display:flex;align-items:center;gap:4px}#bar .coord input{width:58px}#bar label,#bar button,#bar select{padding:7px 4px}}@media(max-width:365px){#bar{font-size:11px}#bar .coord input{width:43px}}@media(max-height:500px){#note{display:none}#bar,#tools{padding:4px;gap:3px}#bar small{font-size:10px}button,input,label,select{padding:5px 7px}}
 </style>
 <canvas id="view"></canvas><div hidden id=aim></div>
-<header id=bar><b>ZEXORA <em>ISO 0.6</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=note>Текстуры · JAR клиента или ZIP ресурспака</small></header>
+<header id=bar><b>ZEXORA <em>ISO 0.7</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=note>Встроенные текстуры · для замены выбери JAR или ZIP</small></header>
 <footer id=tools><button id=left>↶ 90°</button><button id=minus>−</button><button id=reset>По центру</button><button id=plus>+</button><button id=right>↷ 90°</button><button id=cut aria-pressed="false">Разрез</button><button id=sun aria-pressed="true">Тени</button><button id=world disabled>Весь мир</button><button id=png>PNG ↓</button></footer>
 <script>
 'use strict';
@@ -116,7 +116,7 @@ function sample(root,tile,cx,cz,layers){
  const a=s.block_states;if(!a?.palette?.length)continue;
  const pal=a.palette.map(v=>{
  const n=(typeof v==='string'?v:v.id??v.Name??v.name??v['']??'air').replace(/^minecraft:/,'');
- return colors.find(([re])=>re.test(n))[1]
+ return /^(short_grass|tall_grass|fern|large_fern|.*_tulip|dandelion|poppy|torch)$/.test(n)?0:pigment(n)
  });
  if(pal.length===1&&!pal[0])continue;
  const bits=Math.max(4,Math.ceil(Math.log2(pal.length))),per=Math.floor(64/bits),mask=(1n<<BigInt(bits))-1n;
@@ -166,9 +166,13 @@ async function scan(f,emit,focus,stopped){
 const $=id=>document.getElementById(id),v=$('view'),ctx=v.getContext('2d'),img=document.createElement('canvas'),g=img.getContext('2d');
 const regionCache=new Map(),names=['air'],ids=new Map(),packs=new Map(),sprites=new Map();
 let files=new Map(),rot=0,cut=false,sun=true,source,busy=false,ox=0,oz=0,dx=0,dy=0,zoom=1,mid=0,frame=0,extent=0;
+const plants=new Set(),glassIds=new Set();
 function block(name){
  if(/^(air|cave_air|void_air|structure_void|light|barrier)$/.test(name))return 0;
- if(!ids.has(name)){ids.set(name,names.length);names.push(name)}
+ if(!ids.has(name)){ids.set(name,names.length);
+ if(/^(short_grass|tall_grass|fern|large_fern|poppy|dandelion|cornflower|azure_bluet|blue_orchid|oxeye_daisy|allium|lily_of_the_valley|dead_bush|wheat|carrots|potatoes|beetroots|sweet_berry_bush|torch|sugar_cane|bamboo|.*_sapling|.*_tulip)$/.test(name))plants.add(names.length);
+ if(/glass/.test(name))glassIds.add(names.length);
+ names.push(name)}
  return ids.get(name)
 }
 const water=block('water');
@@ -180,11 +184,11 @@ function put(x,y,z,c){
 }
 function candidates(n,face){
  const base=n.replace(/_(stairs|slab|fence|fence_gate|button|pressure_plate)$/,'');
- return [n==='water'?'water_still':n==='lava'?'lava_still':'',n+(face?'_side':'_top'),n,base+'_planks',base,base+'s']
+ return [n==='water'?'water_still':n==='lava'?'lava_still':n==='grass_block'?(face?'grass_block_side':'grass_block_top'):n.endsWith('_wood')?n.replace(/_wood$/,'_log'):n.endsWith('_door')?n+'_bottom':n==='dirt_path'?(face?'dirt_path_side':'dirt_path_top'):'',n+(face?'_side':'_top'),n,base+'_planks',base,base+'s']
 }
 async function textures(){
  let count=0;
- const used=new Set(data);used.delete(0);
+ const used=new Set();for(let i=0;i<data.length;i++)if(data[i])used.add(data[i]);
  const tmp=document.createElement('canvas');tmp.width=tmp.height=16;let c=tmp.getContext('2d');c.imageSmoothingEnabled=false;
  for(let id of used)for(let face of [0,1]){
  let k=candidates(names[id],face).find(n=>files.has(n));if(!k)continue;
@@ -203,53 +207,162 @@ async function textures(){
  sprites.clear()
 }
 // Inverse projection for three half-open faces. Exactly 64 pixels per face.
+function facets(res){
 const shape=[[],[],[]];
-for(let y=0;y<16;y++)for(let x=0;x<16;x++){
- const a=(x+.5-8)/8,b=(y+.5)/4;
+for(let y=0;y<16*res;y++)for(let x=0;x<16*res;x++){
+ const a=((x+.5)/res-8)/8,b=(y+.5)/res/4;
  let f=0,u=(a+b)/2,w=(b-a)/2;
  if(u<0||w<0)continue;
  if(u>=1||w>=1){f=a<0?1:2;u=a<0?a+1:a;w=(b-2+Math.abs(a))/2}
  if(w>=0&&w<1)shape[f].push([x,y,Math.floor(u*16)+16*Math.floor(w*16)])
 }
-function sprite(id,face,shade){
- const key=id*16+face*4+shade;
+return shape}
+const shape=facets(1),sharp=facets(2),detail=document.createElement('canvas'),dc=detail.getContext('2d');
+let crop=null,detailTimer=0;
+function refine(){
+ clearTimeout(detailTimer);
+ if(zoom*devicePixelRatio<.88||zoom<.42||busy||pts.size)return;
+ const w=Math.min(1536,Math.ceil(innerWidth/zoom)+128,img.width);
+ const h=Math.min(1344,Math.ceil(innerHeight/zoom)+128,img.height);
+ const left=Math.max(0,Math.min(img.width-w,Math.round(img.width/2-dx/zoom-w/2)));
+ const up=Math.max(0,Math.min(img.height-h,Math.round(mid-dy/zoom-h/2)));
+ if(crop&&crop.left===left&&crop.up===up&&crop.w===w&&crop.h===h)return;
+ render({left,up,w,h})
+}
+function queueDetail(){
+ clearTimeout(detailTimer);
+ if(zoom>=.42&&zoom*devicePixelRatio>=.88)detailTimer=setTimeout(refine,140)
+}
+function pigment(n){
+ const woods={dark_oak:0x604125,spruce:0x956940,birch:0xe2cf94,jungle:0xb77a54,acacia:0xba5b35,mangrove:0x91423a,cherry:0xebbdba,oak:0xc79a5b,crimson:0x853d60,warped:0x317d76,bamboo:0xc3b051};
+ const dye={white:0xebeae6,light_gray:0xa3a09a,gray:0x51555b,black:0x28272b,brown:0x714c34,orange:0xe27a29,red:0xb53731,yellow:0xf2bd26,green:0x62792a,lime:0x80bc32,cyan:0x258b97,light_blue:0x53b8db,blue:0x414795,purple:0x793aa8,magenta:0xbb4cb3,pink:0xf69db9};
+ if(/leaves/.test(n))return /spruce/.test(n)?0x367056:/birch/.test(n)?0x82a451:/cherry/.test(n)?0xf0adbd:/azalea/.test(n)?0x679947:/dark_oak/.test(n)?0x497534:0x589334;
+ if(/grass_block|short_grass|tall_grass/.test(n))return 0x8ebb51;
+ if(/glass|concrete|wool|terracotta|carpet/.test(n))for(let key in dye)if(n.startsWith(key+'_'))return dye[key];
+ if(/planks|stairs|slab|fence|door|wood|log|stem|button|sign|pressure_plate/.test(n))
+ for(let k in woods)if(n.startsWith(k+'_')||n.startsWith('stripped_'+k+'_'))return woods[k];
+ if(/deepslate/.test(n))return 0x515364;
+ if(/cobble|stone_brick|andesite/.test(n))return 0x88888a;
+ if(/quartz|diorite/.test(n))return 0xe4e2d9;
+ if(/gravel/.test(n))return 0x948c8b;
+ if(/sand/.test(n))return 0xe6d8a1;
+ if(/mud_brick/.test(n))return 0x91654c;
+ if(/terracotta/.test(n))return 0xaa6347;
+ if(/roof|brick/.test(n))return 0xb36852;
+ if(/iron_block/.test(n))return 0xd2d7d6;
+ if(/diamond_block/.test(n))return 0x4be0ce;
+ if(/amethyst/.test(n))return 0xad86de;
+ if(/obsidian/.test(n))return 0x30294a;
+ if(/water|seagrass|kelp/.test(n))return 0x409cc9;
+ return colors.find(([re])=>re.test(n))[1]
+}
+function grain(x,z,seed=0){
+ let h=Math.imul(x,374761393)+Math.imul(z,668265263)+Math.imul(seed,1274126177);
+ h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296
+}
+function sprite(id,face,shade,variant=0){
+ const key=id*64+face*16+shade*4+variant;
  if(sprites.has(key))return sprites.get(key);
- const name=names[id],color=colors.find(([r])=>r.test(name))[1],tex=packs.get(candidates(name,face).find(n=>packs.has(n)));
- const tint=/leaves|grass_block|water|fern|short_grass|vine/.test(name)&&!(face&&name==='grass_block')&&!/cherry|azalea/.test(name);
- let out=new Uint32Array(256),base=[color>>16,(color>>8)&255,color&255];
+ const n=names[id],color=pigment(n),tex=packs.get(candidates(n,face).find(t=>packs.has(t)));
+ const leaf=/leaves/.test(n),grass=/grass_block|short_grass|tall_grass|fern/.test(n),liquid=n==='water';
+ const wood=/planks|fence|door|stairs|slab|pressure_plate/.test(n)&&/oak|birch|jungle|acacia|spruce|mangrove|cherry|bamboo|warped|crimson/.test(n);
+ const log=/log|_wood|_stem/.test(n),masonry=/brick|cobble|tile/.test(n);
+ const stone=/stone|slate|tuff|granite|diorite|andesite|ore|gravel/.test(n);
+ const tint=(leaf||grass||liquid||n==='vine')&&!(face&&n==='grass_block')&&!/cherry|azalea/.test(n);
+ const base=[color>>16,(color>>8)&255,color&255],out=new Uint32Array(256);
  for(let i=0;i<256;i++){
- let rgb=0,noise=(((Math.imul(i+id*997,1597334677)>>>27)%17)-8)/110;
- for(let k=0;k<3;k++){
- let c=base[k];
- if(!tex&&/leaves/.test(name))c*=.94+((i*173+i*i*5)%29)/150;
- if(!tex&&/planks/.test(name)&&(i>>4)%4===0)c*=.75;
- if(!tex&&/log/.test(name)&&face)c*=.85+((i%16)*7%11)/38;
- if(!tex&&name==='water'&&((i*11+(i>>4)*3)%31===0))c+=24;
- if(!tex&&name==='grass_block'&&face&&(i>>4)>3+(i%3))c=[132,92,64][k];
- if(tex&&tex[i*4+3]>100)c=tex[i*4+k]*(tint?base[k]/155:1);
- else c*=1+noise;
- c*= [1,.82,.65][face]*[1,.70,.87,.59][shade];
- rgb|=Math.min(255,Math.round(c))<<(k*8)
+ let x=i%16,y=i>>4,seed=variant*41+face;
+ const fine=grain(x,y,seed),cluster=grain(x>>1,y>>1,seed),large=grain(x>>2,y>>2,seed);
+ let rgb=base,mul=.94+.12*fine,add=0;
+ if(tex&&tex[i*4+3]>0){
+ rgb=[0,1,2].map(k=>tex[i*4+k]*(tint?base[k]/154:1));mul=1;
+ if(leaf)mul*=.95+.07*variant
+ }else if(leaf){
+ mul=(tex?.43:.53+.58*cluster+.26*fine+.14*large)*(.96+.035*variant);
+ if(fine>.87&&cluster>.58)add=22
+ }else if(grass){
+ if(face&&y>2+Math.floor(grain(x>>1,0,seed)*4)){
+ rgb=[135,94,65];mul=.72+.31*fine+.21*cluster;if(fine>.96)rgb=[150,145,132]
+ }else{mul=.82+.21*fine+.16*cluster+.04*variant;if(fine>.95)add=18}
+ }else if(liquid){
+ let crest=grain(x>>2,y,seed);
+ mul=.84+.12*large+.1*cluster;
+ if(crest>.87)add=38*crest;
+ if(shade===2||shade===3)rgb=[38,106,174];else rgb=[47,162,200]
+ }else if(wood){
+ let row=y>>2,seam=(x+row*5)%16;
+ mul=.84+.14*grain(x>>2,y)+.19*grain(row,1)+.05*fine;
+ if(y%4===3||seam===0)mul*=.65;else if(y%4===0)mul*=1.11;
+ if(seam===2&&y%4===2)mul*=.68
+ }else if(log){
+ if(face){
+ mul=.49+.37*grain(x,1)+.18*grain(x>>1,y>>2)+.08*fine;
+ if(n.includes('birch')){rgb=[222,218,201];mul=grain(x>>2,y)>.89?.23:.86+.14*fine}
+ if(n.includes('stripped'))mul+=.23
+ }else{
+ let d=Math.max(Math.abs(x-7.5),Math.abs(y-7.5));
+ mul=d>6?.53:.98+.11*Math.sin(d*2.5)+fine*.1
  }
- out[i]=0xff000000|rgb
+ }else if(masonry){
+ const h=n.includes('brick')&&!stone?4:8,u=(x+Math.floor(y/h)*5)%8;
+ mul=.78+.18*fine+.22*grain((x+Math.floor(y/h)*5)>>3,Math.floor(y/h));
+ if(u===0||y%h===0){if(h===4)rgb=[181,157,138];else mul*=.59}
+ else if(u===1||y%h===1)mul+=.14
+ }else if(stone||/dirt|sand/.test(n)){
+ mul=.76+.18*large+.22*cluster+.10*fine;
+ if(n.includes('ore')&&cluster>.72)rgb=/diamond/.test(n)?[82,220,224]:/gold/.test(n)?[244,199,61]:/iron/.test(n)?[211,168,132]:/redstone/.test(n)?[184,49,36]:[52,52,58]
+ }else if(n.includes('glass')){
+ mul=(x===0||x===15||y===0||y===15)?1.18:.8;
+ if((x+y)%13===1)add=48
+ }
+ let packed=0;
+ for(let k=0;k<3;k++){
+ const exposure=[1.045,.87,.68][face]*[1,.69,.86,.57][shade];
+ let channel=(rgb[k]*mul+add)*exposure;
+ if(shade===1||shade===3)channel=channel*[.94,1,1.13][k]+[2,4,8][k];
+ else if(!face)channel*=[1.035,1,.96][k];
+ if(/lantern|glowstone|torch|lava/.test(n))channel=Math.max(channel,rgb[k]*.95);
+ packed|=Math.min(255,Math.round(channel))<<(k*8)
+ }
+ out[i]=0xff000000|packed
  }
  sprites.set(key,out);return out
 }
+function flora(name,variant,x,y){
+ const tex=packs.get(name)||packs.get(name+'_bottom');
+ const i=(y*16+x)*4;
+ if(tex){
+ if(tex[i+3]<64)return 0;
+ const tint=/grass|fern/.test(name);
+ return 0xff000000|(tex[i]*(tint?.65:1)|0)|((tex[i+1]*(tint?.94:1)|0)<<8)|((tex[i+2]*(tint?.35:1)|0)<<16)
+ }
+ const flower=/poppy|tulip|daisy|dandelion|orchid|allium|bluet|lily|cornflower/.test(name);
+ if(flower&&Math.abs(x-8)+Math.abs(y-5)<4)return name==='dandelion'?0xff44daff:/cornflower|orchid/.test(name)?0xfff29c65:/poppy|tulip/.test(name)?0xff384dee:0xffe4ffff;
+ if(flower&&x===8&&y>=5)return 0xff348455;
+ const u=x+Math.round((8-x)*(15-y)*.045);
+ if(u%3===0||y<4+grain(u,variant)*10)return 0;
+ return name==='wheat'?0xff55bde2:grain(u,y>>2,variant)>.45?0xff428657:0xff50ad87
+}
 function axis(x,z){return [z*N+x,(N-1-x)*N+z,(N-1-z)*N+N-1-x,x*N+N-1-z][rot]}
-function render(){
- const area=N*N,W=N*16;
+function render(part=null){
+ const area=N*N,W=part?part.w*2:N*16;
+ const target=part?detail:img,context=part?dc:g,faces=part?sharp:shape;
+ if(!part)crop=null;
  let hi=0,lo=H;for(let h of heights)if(h>=0){hi=Math.max(hi,h);lo=Math.min(lo,h)}
  if(lo>hi)lo=0;
  const floor=cut?0:Math.max(0,lo-4);
- const height=8*(hi-floor+N+2);
- if(img.width!==W)img.width=W;if(img.height!==height)img.height=height;
- let buf=g.createImageData(W,height),screen=new Uint32Array(buf.data.buffer);
+ const height=part?part.h*2:8*(hi-floor+N+2);
+ if(target.width!==W)target.width=W;if(target.height!==height)target.height=height;
+ let buf=context.createImageData(W,height),screen=new Uint32Array(buf.data.buffer);
  const sx=axis(1,0)-axis(0,0),sz=axis(0,1)-axis(0,0);
  let top=height,bottom=0;
+ let variant=0,edge=false,bx=0,by=0;
  function emit(id,face,shade,offset,alpha){
- let tile=sprite(id,face,shade);
- for(let [x,y,i] of shape[face]){
+ let tile=sprite(id,face,shade,variant);
+ for(let [x,y,i] of faces[face]){
+ if(edge&&(bx+x<0||bx+x>=W||by+y<0||by+y>=height))continue;
  let q=offset+x+y*W,col=tile[i],bg=screen[q];
+ if(glassIds.has(id)&&i%16>0&&i%16<15&&i>15&&i<240)alpha=.32;else if(glassIds.has(id))alpha=.86;
  if(alpha<1&&bg){
  let rgb=0;
  for(let k=0;k<24;k+=8)rgb|=Math.round(((col>>>k)&255)*alpha+((bg>>>k)&255)*(1-alpha))<<k;
@@ -259,6 +372,8 @@ function render(){
  }}
  for(let z=0;z<N;z++)for(let x=0;x<N;x++){
  let j=axis(x,z),h=heights[j];if(h<0)continue;
+ const posX=N*8+(x-z)*8-8;
+ if(part&&(posX+16<=part.left||posX>=part.left+part.w))continue;
  let start=floor;
  if(!cut){
  start=Math.max(floor,Math.min(h-12,x===N-1? h-4:heights[j+sx]-5,z===N-1?h-4:heights[j+sz]-5));
@@ -267,24 +382,47 @@ function render(){
  for(let y=start;y<=h;y++){
  let index=j+y*area,id=data[index];if(!id)continue;
  let wet=id===water,above=data[index+area],l=z===N-1?0:data[index+sz],r=x===N-1?0:data[index+sx];
- const visible=n=>!n||(!wet&&n===water);
+ const visible=n=>!n||(!wet&&n===water)||plants.has(n)||(glassIds.has(n)&&n!==id);
  if(!visible(above)&&!visible(l)&&!visible(r))continue;
- let yy=(hi-y)*8+(x+z)*4,offset=yy*W+W/2+(x-z)*8-8;
+ let yy=(hi-y)*8+(x+z)*4,offset=yy*W+posX;
+ if(part){
+ bx=2*(posX-part.left);by=2*(yy-part.up);
+ if(by+32<=0||by>=height)continue;
+ edge=bx<0||by<0||bx+32>W||by+32>height;
+ offset=by*W+bx
+ }
+ variant=(grain(ox-N/2+j%N,oz-N/2+Math.floor(j/N),y)*4)|0;
  top=Math.min(top,yy);bottom=Math.max(bottom,yy+16);
+ if(plants.has(id)){
+ const res=part?2:1;
+ for(let py=0;py<12*res;py++)for(let px=0;px<10*res;px++){
+ const fx=px+3*res,fy=py;
+ if(edge&&(bx+fx<0||bx+fx>=W||by+fy<0||by+fy>=height))continue;
+ const color=flora(names[id],variant,Math.floor(px*1.6/res),Math.floor(py*16/(12*res)));
+ if(color)screen[offset+fy*W+fx]=color
+ }
+ continue
+ }
  let shade=0;
  if(sun&&visible(above)){
  const a=j%N,b=Math.floor(j/N);
  for(let d=1;d<=24&&a>=d&&b>=d;d++){
  const p=j-d*(N+1),s=y+Math.ceil(d*.85);
- if(heights[p]>=s&&data[p+s*area]&&data[p+s*area]!==water){shade=d>11?2:1;break}
+ if(heights[p]>=s&&data[p+s*area]&&data[p+s*area]!==water&&!plants.has(data[p+s*area])&&!glassIds.has(data[p+s*area])){shade=d>11?2:1;break}
  }}
- if(!shade&&sun&&visible(above)&&((j%N&&heights[j-1]>y)||(j>=N&&heights[j-N]>y)))shade=2;
- if(wet&&visible(above)&&data[index-area]===water)shade=shade===1?3:2;
+ if(!shade&&sun&&visible(above)){
+ const a=j%N,b=j/N|0;
+ const solid=q=>data[q]&&!plants.has(data[q])&&!glassIds.has(data[q])&&data[q]!==water?1:0;
+ let o=index+area;
+ const corners=(a?solid(o-1):0)+(a<N-1?solid(o+1):0)+(b?solid(o-N):0)+(b<N-1?solid(o+N):0);
+ if(corners)shade=corners>=3?1:2
+ }
+ if(wet&&visible(above)&&data[index-3*area]===water)shade=shade===1?3:2;
  if(visible(l)&&(cut||z<N-1||y>=h-4))emit(id,1,shade,offset,wet?.46:1);
  if(visible(r)&&(cut||x<N-1||y>=h-4))emit(id,2,shade,offset,wet?.46:1);
- if(visible(above))emit(id,0,shade,offset,wet?(data[index-3*area]===water?.72:.42):1)
+ if(visible(above))emit(id,0,shade,offset,wet?(data[index-6*area]===water?.85:data[index-3*area]===water?.68:.43):1)
  }}
- g.putImageData(buf,0,0);const central=heights[axis(N/2,N/2)];plane=central>=0?central:128;mid=!cut&&central>=0?(hi-central)*8+N*4+4:(top+bottom)/2;extent=Math.max(1,2*(mid-top),2*(bottom-mid));draw()
+ context.putImageData(buf,0,0);if(part){crop=part;draw();return}queueDetail();const central=heights[axis(N/2,N/2)];plane=central>=0?central:128;mid=!cut&&central>=0?(hi-central)*8+N*4+4:(top+bottom)/2;extent=Math.max(1,2*(mid-top),2*(bottom-mid));draw()
 }
 let worker=null,epoch=0,pending=0,atlas=new Map(),strata=new Map(),worldZoom=.001,auto=false,plane=128,worldMode=false;
 const rotXZ=(x,z,r=rot)=>[[x,z],[-z,x],[-x,-z],[z,-x]][r];
@@ -308,7 +446,7 @@ function startAtlas(f){
  };
  const fallback=()=>scan(f,accept,focusXY,()=>epoch!==run).catch(()=>{$('progress').textContent='Обзор недоступен'});
  try{
- let script="const dec=new TextDecoder();const colors="+JSON.stringify(colors.map(([re,c])=>[re.source,c]))+".map(([p,c])=>[new RegExp(p),c]);\n"+[unpack,index,nbt,sample,scan].map(fn=>fn.toString()).join('\n')+
+ let script="const dec=new TextDecoder();const colors="+JSON.stringify(colors.map(([re,c])=>[re.source,c]))+".map(([p,c])=>[new RegExp(p),c]);\n"+[unpack,index,nbt,pigment,sample,scan].map(fn=>fn.toString()).join('\n')+
  "\nlet focus;onmessage=e=>{focus=e.data.focus;if(e.data.file)scan(e.data.file,m=>postMessage(m,m.layers?[m.tile.buffer,m.layers.buffer]:[m.tile.buffer]),()=>focus,()=>false).catch(e=>postMessage({failed:true}))}";
  let url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url);
  const fail=()=>{if(run===epoch&&worker){worker.terminate();worker=null;fallback()}};
@@ -354,7 +492,11 @@ function relief(key,t){
  let left=z<127?idx(x,z+1):-1,right=x<127?idx(x+1,z):-1;
  let k=sun&&j>=258&&t[j-258]?1+Math.max(-.34,Math.min(.19,.046*(y-t[j-257]))):1;
  if(sun&&j>=774&&t[j-773]>y+9)k*=.79;
- if(col===0x409cc9)k*=.88+.08*Math.sin((j>>1)%128*.55+(j>>8)*.8);
+ if(col===0x409cc9){
+ k*=.92+.06*Math.sin((j>>1)%128*.55+(j>>8)*.8);
+ if(layers&&y>=8){let depth=layers[(j>>1)*48+Math.floor((y-8)/8)];col=depth===83?0x347cba:0x53b6c7}
+ }else k*=.91+grain(x,z,y)*.18;
+ if(j>=2&&t[j-2]&&t[j-1]>y+2&&sun)k*=.9;
  
  let top=rgb(col,k),l=rgb(col,.76),r=rgb(col,.60);
  out[p-1]=out[p]=top;out[p+510]=out[p+511]=out[p+512]=out[p+513]=top;
@@ -412,6 +554,7 @@ function backdrop(){
  ctx.restore()
 }
 function later(){
+ queueDetail();
  clearTimeout(pending);worldMode=false;
  if(!source)return;
  pending=setTimeout(async()=>{
@@ -432,10 +575,16 @@ function draw(){
  ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);ctx.imageSmoothingEnabled=zoom<1;ctx.imageSmoothingQuality='medium';
  backdrop();
  if(source&&zoom<.105&&atlas.size&&!cut)return;
- ctx.drawImage(img,innerWidth/2+dx-img.width*zoom/2,center()+dy-mid*zoom,img.width*zoom,img.height*zoom)
+ let x0=innerWidth/2+dx-img.width*zoom/2,y0=center()+dy-mid*zoom;
+ ctx.drawImage(img,x0,y0,img.width*zoom,img.height*zoom);
+ if(crop&&zoom>=.42&&zoom*devicePixelRatio>=.88){
+ ctx.imageSmoothingEnabled=zoom*devicePixelRatio<2;
+ ctx.imageSmoothingQuality='high';
+ ctx.drawImage(detail,x0+crop.left*zoom,y0+crop.up*zoom,crop.w*zoom,crop.h*zoom)
+ }
 }
 function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
-function reset(){worldMode=false;dx=dy=0;zoom=Math.max(source&&!cut?.115:.035,Math.min(innerWidth*.95/img.width,(innerHeight-$('bar').offsetHeight-$('tools').offsetHeight-55)/extent));draw()}
+function reset(){crop=null;worldMode=false;dx=dy=0;zoom=Math.max(source&&!cut?.115:.035,Math.min(innerWidth*.95/img.width,(innerHeight-$('bar').offsetHeight-$('tools').offsetHeight-55)/extent));draw()}
 function scale(k,x=innerWidth/2,y=center()){
  let old=zoom;zoom=Math.max(source&&!cut?Math.min(.008,worldZoom):.035,Math.min(6,zoom*k));dx=(dx-x+innerWidth/2)*zoom/old+x-innerWidth/2;dy=(dy-y+center())*zoom/old+y-center();schedule();later()
 }
@@ -455,7 +604,7 @@ v.onpointermove=e=>{
  if(q){let dist=a=>Math.hypot(a.clientX-q.clientX,a.clientY-q.clientY);scale(dist(e)/Math.max(1,dist(p)),(p.clientX+q.clientX)/2,(p.clientY+q.clientY)/2)}
  dx+=(e.clientX-p.clientX)/(q?2:1);dy+=(e.clientY-p.clientY)/(q?2:1);schedule()
 };
-window.onresize=schedule;$('reset').onclick=reset;$('plus').onclick=()=>smooth(1.55);$('minus').onclick=()=>smooth(1/1.55);
+window.onresize=()=>{schedule();queueDetail()};$('reset').onclick=reset;$('plus').onclick=()=>smooth(1.55);$('minus').onclick=()=>smooth(1/1.55);
 for(let id of ['left','right'])$(id).onclick=()=>{let [x,z]=focusXY();rot=(rot+(id==='left'?3:1))%4;dx=dy=0;let [u,w]=project(x,z);dx=innerWidth/2-u;dy=center()-w;render()};
 $('cut').onclick=()=>{cut=!cut;$('cut').setAttribute('aria-pressed',cut);render();reset()};
 $('sun').onclick=()=>{sun=!sun;reliefCache.clear();$('sun').setAttribute('aria-pressed',sun);render()};
