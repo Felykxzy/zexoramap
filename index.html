@@ -16,6 +16,7 @@
   <div id="recording" class="panel chip" hidden></div>
 </header>
 <nav class="side">
+  <button class="panel round" id="open3d">3D</button>
   <button class="panel round" id="menuBtn" aria-label="Menu"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg></button>
   <button class="panel round" id="marksBtn" aria-label="Markers"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 0 1 14 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></button>
   <button class="panel round" id="spawnBtn" aria-label="Spawn"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10"/></svg></button>
@@ -34,6 +35,10 @@
 <aside id="marklist" class="panel sheet" hidden></aside>
 <aside id="markform" class="panel sheet" hidden></aside>
 <aside id="menu" class="panel sheet" hidden></aside>
+<dialog id="lode">
+  <div class="lodeBar"><button id="back2d" autofocus>← 2D</button><strong>Lodeway</strong><a id="external3d" target="_blank" rel="noopener noreferrer"></a></div>
+</dialog>
 <script type="module" src="/src/app/main.ts"></script>
 </body>
 </html>
+

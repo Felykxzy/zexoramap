@@ -12,6 +12,8 @@ import { $, el, tr, store, parse, sheet } from './util.ts';
 interface Config { source?: string; api?: string }
 interface World { name: string; zoom: number; spawn: { x: number; z: number } | null }
 
+const lode = $<HTMLDialogElement>('#lode');
+const suspended = () => document.hidden || lode.open;
 let config: Config = {};
 try { config = await (await fetch('./config.json', { cache: 'no-cache' })).json(); } catch { /* reported below */ }
 const source = (config.source ?? '').replace(/\/$/, ''), api = (config.api ?? '').replace(/\/$/, '');
@@ -58,7 +60,7 @@ const loader: Loader = async (path, version, signal) => {
 };
 const tiles = createTiles(loader, redraw, { parallel: touch ? 4 : 6, cap: touch ? 72 : 144 });
 
-tiles.pause(document.hidden);
+tiles.pause(suspended());
 // ---------- camera ----------
 const canvas = $<HTMLCanvasElement>('#map'), g = canvas.getContext('2d', { alpha: false })!;
 let fling = { x: 0, y: 0, at: 0 }, zoomTarget: { ppb: number; sx: number; sy: number } | null = null;
@@ -92,7 +94,7 @@ function renderSpawn() {
 
 // ---------- modules ----------
 const players = createPlayers({ view, show, world: () => world, go: setWorld, fly, redraw, addMark: p => marks.atPlayer(p), canMark: () => marks.admin() });
-const marks = setupMarks({ api, canvas, view, request, visible: () => show.marks, world: () => world, spawn: spawnOf, go: name => { players.unfollow(); setWorld(name); }, fly, redraw, players: () => players.list });
+const marks = setupMarks({ api, canvas, view, request, visible: () => !lode.open && show.marks, world: () => world, spawn: spawnOf, go: name => { players.unfollow(); setWorld(name); }, fly, redraw, players: () => players.list });
 const activity = createActivity({ view, request, world: () => world, redraw, layers: () => show, admin: () => marks.admin(), login: () => marks.login(), send: (m, p, b) => marks.send(m, p, b) });
 
 // ---------- drawing ----------
@@ -143,8 +145,9 @@ function draw() {
 
 // ---------- frame loop: runs only while something changes ----------
 let running = false, last = 0, frames = 0, counted = 0;
-function wake() { if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
+function wake() { if (!running && !suspended()) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
 function frame(now: number) {
+  if (suspended()) { running = false; return; }
   const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
   if (flight) {
     const p = Math.min(1, Math.max(0, (now - flight.start) / 600)), k = 1 - (1 - p) ** 3, { from, to } = flight;
@@ -189,7 +192,7 @@ function showStatus() {
 let asking = false;
 async function pollState() {
   clearTimeout(stateTimer);
-  if (document.hidden || asking) return;
+  if (suspended() || asking) return;
   asking = true;
   const was = status;
   try {
@@ -216,7 +219,7 @@ const versions = new Map<string, { epoch: string; seq: number }>();
 let checking = false;
 async function pollChanges() {
   clearTimeout(changeTimer);
-  if (document.hidden || checking) return;
+  if (suspended() || checking) return;
   checking = true;
   try {
     const name = world, v = versions.get(name);
@@ -235,9 +238,9 @@ async function pollChanges() {
   checking = false;
   changeTimer = window.setTimeout(pollChanges, status === 'offline' || status === 'error' ? 15000 : 5000);
 }
-const reconnect = () => { if (!api || document.hidden) return; fails = 0; tiles.retry(); void pollState(); void pollChanges(); void activity.load(); void marks.refresh(); };
+const reconnect = () => { if (!api || suspended()) return; fails = 0; tiles.retry(); void pollState(); void pollChanges(); void activity.load(); void marks.refresh(); };
 addEventListener('online', reconnect);
-document.addEventListener('visibilitychange', () => { tiles.pause(document.hidden); if (!document.hidden) { reconnect(); redraw(); } else saveView(); });
+document.addEventListener('visibilitychange', () => { tiles.pause(suspended()); if (!suspended()) { reconnect(); redraw(); } else saveView(); });
 
 // ---------- menu ----------
 function renderMenu() {
@@ -275,6 +278,9 @@ function closePicker(focus = false) {
   if (focus) dimButton.focus({ preventScroll: true });
 }
 function fillWorlds() {
+  $('#open3d').hidden = world !== 'minecraft_overworld';
+  $('#open3d').title = tr('Открыть мир в Lodeway', 'Відкрити світ у Lodeway', 'Open world in Lodeway');
+  $('#external3d').textContent = tr('Отдельно ↗', 'Окремо ↗', 'New tab ↗');
   const title = tr('Выбрать мир', 'Обрати світ', 'Choose dimension');
   dimButton.textContent = DIMENSIONS[world]?.() ?? world;
   dimButton.title = title;
@@ -381,6 +387,19 @@ for (const box of document.querySelectorAll<HTMLElement>('.sheet')) {
   });
 }
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!picker.hidden) closePicker(true); sheet(null); spawnCard.hidden = true; } });
+$('#open3d').onclick = () => {
+  if (lode.open || world !== 'minecraft_overworld') return;
+  const url = 'https://zexoramap.lodeway.app/#x=' + Math.floor(view.x) + '&z=' + Math.floor(view.z);
+  $<HTMLAnchorElement>('#external3d').href = url;
+  sheet(null); closePicker(); stop(); saveView();
+  lode.showModal(); tiles.pause(true);
+  lode.append(el('iframe', { title: 'Lodeway · Zexora SMP', referrerPolicy: 'no-referrer', src: url }));
+};
+$('#back2d').onclick = () => lode.close();
+lode.addEventListener('close', () => {
+  lode.querySelector('iframe')?.remove();
+  tiles.pause(document.hidden); reconnect(); redraw();
+});
 $('#menuBtn').onclick = () => { sheet($('#menu').hidden ? 'menu' : null); renderMenu(); };
 $('#playersBtn').onclick = () => { sheet($('#players').hidden ? 'players' : null); players.render(); };
 $('#marksBtn').onclick = () => marks.list();
@@ -398,11 +417,12 @@ function saveView() {
   const next = JSON.stringify({ ...view, world });
   if (savedView !== next) { savedView = next; store.set('view4', next); }
 }
-setInterval(() => { if (!document.hidden) saveView(); }, 2000);
+setInterval(() => { if (!suspended()) saveView(); }, 2000);
 addEventListener('pagehide', saveView);
 // A screen moved between monitors can change its pixel density without changing size.
 let density = devicePixelRatio;
-setInterval(() => { if (!document.hidden && devicePixelRatio !== density) { density = devicePixelRatio; resize(); } }, 2000);
+setInterval(() => { if (!suspended() && devicePixelRatio !== density) { density = devicePixelRatio; resize(); } }, 2000);
 resize(); applyShow(); translate();
-if (api) { void pollState(); void pollChanges(); void activity.load(); void activity.status(); setInterval(() => { if (!document.hidden) void activity.status(); }, 60000); }
+if (api) { void pollState(); void pollChanges(); void activity.load(); void activity.status(); setInterval(() => { if (!suspended()) void activity.status(); }, 60000); }
 (window as unknown as { zx: object }).zx = { view, tiles, players, get world() { return world; }, get running() { return running; } };
+
