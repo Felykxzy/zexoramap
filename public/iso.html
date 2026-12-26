@@ -1,4 +1,4 @@
-<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 1.0</title>
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 1.1</title>
 <style>
 html{color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;color:#f5f4ff;background:radial-gradient(ellipse at center,#283448,#0b101c);font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#121828ed;border:1px solid #ffffff24;padding:11px;border-radius:19px;width:max-content;max-width:96vw;box-shadow:0 7px 30px #0004}header{top:12px}footer{bottom:12px}b{letter-spacing:2px;margin:0 9px}em{color:#80e8c4;font-style:normal}button,input,label{font:inherit;color:inherit;background:#283349;border:0;border-radius:10px;padding:10px;cursor:pointer}input{width:88px;cursor:text}label,#go{background:#89f2cd;color:#10291f;font-weight:650}button:hover,label:hover{filter:brightness(1.2)}small{display:block;flex-basis:100%;text-align:center;color:#c6cfe4;max-width:630px}button:disabled{opacity:.5}
@@ -6,7 +6,7 @@ select{font:inherit;color:white;background:#283349;border:0;padding:10px;border-
 #aim{position:fixed;left:50%;top:50%;pointer-events:none;width:10px;height:10px;border:1.5px solid white;box-shadow:0 0 0 1px #0009;border-radius:50%;transform:translate(-50%,-50%);opacity:.8}#progress{color:#82dfc3}#progress:empty{display:none}#bar,#tools{backdrop-filter:blur(15px);gap:6px}#tools{max-width:96vw}#world{color:#87efcb;border:1px solid #539e8a}#bar small{flex-basis:100%}#bar{max-width:min(790px,96vw)}#bar input{width:78px}#bar input[type=file]{display:none}#note{font-size:11px}#aim{background:#0003}body{overflow:hidden}canvas:active{cursor:grabbing}button:focus-visible{outline:2px solid #87efcb}@media(max-width:580px){#bar{width:96vw}#bar small{font-size:11px}#bar input{width:68px}#tools{gap:4px}#tools button{font-size:12px;padding:8px 6px}#bar,#tools{border-radius:13px}}@media(max-width:540px){#bar{box-sizing:border-box;display:grid;grid-template-columns:auto auto auto auto;max-width:calc(100vw - 14px)}#bar b{grid-column:span 2;text-align:center}#bar small{grid-column:1/-1}#bar input{width:100%;min-width:0}#bar label{text-align:center}#bar .coord{display:flex;align-items:center;gap:4px}#bar .coord input{width:58px}#bar label,#bar button,#bar select{padding:7px 4px}}@media(max-width:365px){#bar{font-size:11px}#bar .coord input{width:43px}}@media(max-height:500px){#note{display:none}#bar,#tools{padding:4px;gap:3px}#bar small{font-size:10px}button,input,label,select{padding:5px 7px}}
 </style>
 <canvas id="view"></canvas><div hidden id=aim></div>
-<header id=bar><b>ZEXORA <em>ISO 1.0</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size title="Размер 3D и среза. Изометрия охватывает весь мир"><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=note>ISO • Весь мир  /  3D • 96 или 192 блока  /  Текстуры • JAR или ZIP</small></header>
+<header id=bar><b>ZEXORA <em>ISO 1.1</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size title="Размер 3D и среза. Изометрия охватывает весь мир"><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=note>ISO • Весь мир  /  3D • 96 или 192 блока  /  Текстуры • JAR или ZIP</small></header>
 <footer id=tools><button id=left>↶ 90°</button><button id=minus>−</button><button id=reset>По центру</button><button id=plus>+</button><button id=right>↷ 90°</button><button id=openVolume>3D · Пещеры</button><button id=cut aria-pressed="false">Разрез</button><button id=sun aria-pressed="true">Тени</button><button id=world disabled>Весь мир</button><button id=png>PNG ↓</button></footer>
 <style>
 #volume{margin:0;padding:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:#0c1420;color:#eef4ff;border:0}
@@ -145,6 +145,33 @@ function surfaceBuilder(){
  }
  return lookup.get(name)
  }
+ function ecology(root,top,blocks){
+ const sections=new Map(root.sections.map(v=>[v.Y,v.biomes]));
+ const env=new Uint16Array(256);
+ const categories=b=>/swamp|mangrove/.test(b)?1:/taiga|grove|snow|frozen|ice_spike/.test(b)?2:/savanna|desert|badlands/.test(b)?3:/jungle|warm_ocean|lush/.test(b)?4:/meadow|flower_forest|cherry/.test(b)?5:/dark_forest|pale_garden/.test(b)?6:/forest|birch/.test(b)?7:0;
+ const biomes=new Map();
+ for(let p=0;p<256;p++){
+ let h=top[p],d=0;
+ if(h<0)continue;
+ while(d<D-1&&h>0&&kind[blocks[p*D+d]]===1){h--;d++}
+ const b=sections.get((h>>4)-4);
+ let biome=0;
+ if(b?.palette?.length){
+ if(!biomes.has(b))biomes.set(b,b.palette.map(s=>categories(typeof s==='string'?s:s?.id||s?.Name||'')));
+ let ix=0;
+ if(b.palette.length>1&&b.data?.byteLength){
+ const bits=Math.ceil(Math.log2(b.palette.length)),per=Math.floor(64/bits),pt=(p>>6)*4+((p&15)>>2)+((h&15)>>2)*16;
+ const offset=Math.floor(pt/per)*8;
+ if(offset+8<=b.data.byteLength)ix=Number(b.data.getBigUint64(offset)>>BigInt(pt%per*bits))&((1<<bits)-1)
+ }
+ biome=biomes.get(b)[ix]||0
+ }
+ let depth=0;
+ while(depth<15&&d+depth<D&&kind[blocks[p*D+d+depth]]===2)depth++;
+ env[p]=(h+1)|(biome<<9)|(depth<<12)
+ }
+ return env
+ }
  const D=48;
  function add(root,j){
  const top=new Int16Array(256).fill(-1),blocks=new Uint16Array(256*D);
@@ -172,7 +199,7 @@ function surfaceBuilder(){
  }
  stop=384;for(let h of top)stop=Math.min(stop,h)
  }
- columns.set(j,{top,blocks})
+ columns.set(j,{top,blocks,env:ecology(root,top,blocks)})
  }
  function finish(){
  const chunks=[],buf=new Uint32Array(256*D);
@@ -205,11 +232,19 @@ function surfaceBuilder(){
  min=Math.min(y,min);max=Math.max(y,max)
  }}
  starts[256]=count;
- if(count)chunks.push({j,starts,faces:buf.slice(0,count),min,max})
+ if(count)chunks.push({j,env:c.env,starts,faces:buf.slice(0,count),min,max})
  }
  return {palette,chunks}
  }
- return {add,finish}
+ function demoChunk(x,z,data,heights,n,names){
+ const pal=names.map(identify),top=new Int16Array(256),blocks=new Uint16Array(256*D);
+ for(let p=0;p<256;p++){
+ const i=(z+(p>>4))*n+x+(p&15);top[p]=heights[i];
+ for(let k=0;k<D&&k<=top[p];k++)blocks[p*D+k]=pal[data[(top[p]-k)*n*n+i]]
+ }
+ columns.set((z>>4)*32+(x>>4),{top,blocks,env:ecology({sections:[]},top,blocks)})
+ }
+ return {add,finish,demoChunk}
 }
 
 function sample(root,tile,cx,cz){
@@ -290,27 +325,37 @@ function put(x,y,z,c){
 }
 function candidates(n,face){
  const base=n.replace(/_(stairs|slab|fence|fence_gate|button|pressure_plate)$/,'');
- return [n==='water'?'water_still':n==='lava'?'lava_still':n==='grass_block'?(face?'grass_block_side':'grass_block_top'):n.endsWith('_wood')?n.replace(/_wood$/,'_log'):n.endsWith('_door')?n+'_bottom':n==='dirt_path'?(face?'dirt_path_side':'dirt_path_top'):'',n+(face?'_side':'_top'),n,base+'_planks',base,base+'s']
+ const alias=({snow_block:'snow',snow:'snow',dirt_path:face?'dirt_path_side':'dirt_path_top',bricks:'bricks',magma_block:'magma',farmland:face?'dirt':'farmland',crafting_table:face?'crafting_table_side':'crafting_table_top',furnace:face?'furnace_front':'furnace_top',cactus:face?'cactus_side':'cactus_top',barrel:face?'barrel_side':'barrel_top',chest:'oak_planks',torch:'torch',hay_block:face?'hay_block_side':'hay_block_top',smooth_stone_slab:'smooth_stone',grass_block:face?'grass_block_side':'grass_block_top'})[n];
+ return [alias,n==='water'?'water_still':n==='lava'?'lava_still':n==='grass_block'?(face?'grass_block_side':'grass_block_top'):n.endsWith('_wood')?n.replace(/_wood$/,'_log'):n.endsWith('_door')?n+'_bottom':n==='dirt_path'?(face?'dirt_path_side':'dirt_path_top'):'',n+(face?'_side':'_top'),n,base+'_planks',base,base+'s',base.replace(/_brick$/,'_bricks'),base.replace(/_tile$/,'_tiles')]
 }
 async function textures(){
  let count=0;
  const used=new Set(materials);for(let i=0;i<data.length;i++)if(data[i])used.add(data[i]);
- const tmp=document.createElement('canvas');tmp.width=tmp.height=16;let c=tmp.getContext('2d');c.imageSmoothingEnabled=false;
+ const tmp=document.createElement('canvas');tmp.width=tmp.height=16;let c=tmp.getContext('2d');c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ const needed=new Set();
+ if(files.has('grass_block_side_overlay'))needed.add('grass_block_side_overlay');
  for(let id of used)for(let face of [0,1]){
- let k=candidates(names[id],face).find(n=>files.has(n));if(!k)continue;
+ const key=candidates(names[id],face).find(n=>n&&files.has(n));if(key)needed.add(key)
+ }
+ for(let k of needed){
  if(!packs.has(k)){
  try{
  let raw=await files.get(k)(),d=new DataView(raw.buffer,raw.byteOffset,raw.length);
  if(d.getUint32(0)!==0x89504e47||d.getUint32(16)>1024||d.getUint32(20)>8192)continue;
  let b=await createImageBitmap(new Blob([raw],{type:'image/png'}));
- c.clearRect(0,0,16,16);c.drawImage(b,0,0,b.width,Math.min(b.width,b.height),0,0,16,16);b.close();
- packs.set(k,c.getImageData(0,0,16,16).data)
+ c.clearRect(0,0,16,16);c.drawImage(b,0,0,b.width,Math.min(b.width,b.height),0,0,16,16);packs.set(k,c.getImageData(0,0,16,16).data);
+ if(b.width>=32&&hd11.size<1800){
+ const n=b.width>=64?64:32,aux=document.createElement('canvas');aux.width=aux.height=n;
+ const h=aux.getContext('2d');h.imageSmoothingQuality='high';h.drawImage(b,0,0,b.width,Math.min(b.width,b.height),0,0,n,n);
+ hd11.set(k,{n,k,raw:h.getImageData(0,0,n,n).data});aux.width=aux.height=1
+ }
+ b.close()
  }catch{continue}
  }
  count++
  }
- if(files.size)$('note').textContent=count?'Текстуры подключены · '+count+' совпадений для граней':'Нет совпадений для этого участка';
- sprites.clear()
+ if(files.size)$('note').textContent=count?'Текстуры · '+packs.size+' файлов · '+hd11.size+' в HD':'Нет совпадений для этого участка';
+ sprites.clear();mips11.clear()
 }
 // Inverse projection for three half-open faces. Exactly 64 pixels per face.
 function facets(res){
@@ -320,7 +365,7 @@ for(let y=0;y<16*res;y++)for(let x=0;x<16*res;x++){
  let f=0,u=(a+b)/2,w=(b-a)/2;
  if(u<0||w<0)continue;
  if(u>=1||w>=1){f=a<0?1:2;u=a<0?a+1:a;w=(b-2+Math.abs(a))/2}
- if(w>=0&&w<1)shape[f].push([x,y,Math.floor(u*16)+16*Math.floor(w*16)])
+ if(w>=0&&w<1)shape[f].push([x,y,Math.floor(u*16)+16*Math.floor(w*16),u,w])
 }
 return shape}
 const shape=facets(1),sharp=facets(2),detail=document.createElement('canvas'),dc=detail.getContext('2d');
@@ -342,8 +387,19 @@ function queueDetail(){
 function pigment(n){
  const woods={dark_oak:0x604125,spruce:0x956940,birch:0xe2cf94,jungle:0xb77a54,acacia:0xba5b35,mangrove:0x91423a,cherry:0xebbdba,oak:0xc79a5b,crimson:0x853d60,warped:0x317d76,bamboo:0xc3b051};
  const dye={white:0xebeae6,light_gray:0xa3a09a,gray:0x51555b,black:0x28272b,brown:0x714c34,orange:0xe27a29,red:0xb53731,yellow:0xf2bd26,green:0x62792a,lime:0x80bc32,cyan:0x258b97,light_blue:0x53b8db,blue:0x414795,purple:0x793aa8,magenta:0xbb4cb3,pink:0xf69db9};
- if(/leaves/.test(n))return /spruce/.test(n)?0x367056:/birch/.test(n)?0x82a451:/cherry/.test(n)?0xf0adbd:/azalea/.test(n)?0x679947:/dark_oak/.test(n)?0x497534:0x589334;
- if(/grass_block|short_grass|tall_grass/.test(n))return 0x8ebb51;
+ if(n==='bricks')return 0xab5842;
+ if(/snow|calcite/.test(n))return 0xe9f2f9;
+ if(/ice$/.test(n))return 0x8bb6e1;
+ if(/lava|glowstone|shroomlight|lantern/.test(n))return 0xff9e37;
+ if(/dirt_path/.test(n))return 0xb19658;
+ if(/farmland/.test(n))return 0x875035;
+ if(/moss_block|moss_carpet/.test(n))return 0x627f38;
+ if(/netherrack|nether_brick/.test(n))return 0x682f34;
+ if(/granite/.test(n))return 0xa47866;
+ if(/red_sand/.test(n))return 0xca753a;
+ if(/cobblestone/.test(n))return 0x767572;
+ if(/leaves/.test(n))return /spruce/.test(n)?0x306748:/birch/.test(n)?0x82a451:/cherry/.test(n)?0xf0adbd:/azalea/.test(n)?0x679947:/dark_oak/.test(n)?0x497534:0x518331;
+ if(/grass_block|short_grass|tall_grass/.test(n))return 0x79a548;
  if(/glass|concrete|wool|terracotta|carpet/.test(n))for(let key in dye)if(n.startsWith(key+'_'))return dye[key];
  if(/planks|stairs|slab|fence|door|wood|log|stem|button|sign|pressure_plate/.test(n))
  for(let k in woods)if(n.startsWith(k+'_')||n.startsWith('stripped_'+k+'_'))return woods[k];
@@ -382,19 +438,26 @@ function sprite(id,face,shade,variant=0){
  let rgb=base,mul=.94+.12*fine,add=0;
  if(tex&&tex[i*4+3]>0){
  rgb=[0,1,2].map(k=>tex[i*4+k]*(tint?base[k]/154:1));mul=1;
- if(leaf)mul*=.95+.07*variant
+ if(leaf)mul*=.95+.07*variant;
+ if(n==='grass_block'&&face&&packs.has('grass_block_side_overlay')){
+ const over=packs.get('grass_block_side_overlay'),weight=over[i*4+3]/255;
+ for(let k=0;k<3;k++)rgb[k]=rgb[k]*(1-weight)+over[i*4+k]*base[k]*weight/170
+ }
  }else if(leaf){
- mul=(tex?.43:.53+.58*cluster+.26*fine+.14*large)*(.96+.035*variant);
+ const edge=grain((x+(y>>2))>>2,(y+(x>>2))>>2,seed);
+ mul=(tex?.42:.47+.42*cluster+.19*fine+.38*edge)*(.94+.04*variant);
+ if(edge>.59&&y%4===0)add=16;
+ if(edge<.18&&fine<.32)mul*=.68;
  if(fine>.87&&cluster>.58)add=22
  }else if(grass){
  if(face&&y>2+Math.floor(grain(x>>1,0,seed)*4)){
  rgb=[135,94,65];mul=.72+.31*fine+.21*cluster;if(fine>.96)rgb=[150,145,132]
- }else{mul=.82+.21*fine+.16*cluster+.04*variant;if(fine>.95)add=18}
+ }else{mul=.81+.14*fine+.12*cluster+.13*large+.025*variant;if(fine>.95)add=18}
  }else if(liquid){
  let crest=grain(x>>2,y,seed);
  mul=.84+.12*large+.1*cluster;
- if(crest>.87)add=38*crest;
- if(shade===2||shade===3)rgb=[38,106,174];else rgb=[47,162,200]
+ if(crest>.93)add=27*crest;
+ if(shade===2||shade===3)rgb=[38,106,174];else rgb=[55,168,212]
  }else if(wood){
  let row=y>>2,seam=(x+row*5)%16;
  mul=.84+.14*grain(x>>2,y)+.19*grain(row,1)+.05*fine;
@@ -409,10 +472,24 @@ function sprite(id,face,shade,variant=0){
  let d=Math.max(Math.abs(x-7.5),Math.abs(y-7.5));
  mul=d>6?.53:.98+.11*Math.sin(d*2.5)+fine*.1
  }
+  }else if(/lantern/.test(n)){
+ const frame=x<2||x>13||y<2||y>13||((x===3||x===12)&&(y<6||y>10));
+ rgb=frame?[69,64,65]:n.includes('soul')?[93,228,247]:[255,188,81];
+ mul=frame?.79+.25*fine:1+.22*cluster;
+ if(!frame&&y>5&&y<12)add=38
+ }else if(/lava|magma/.test(n)){
+ const a=grain((x+Math.round(2*Math.sin(y*.56)))>>2,y>>2,seed);
+ rgb=[252,66+139*a,9+45*cluster];mul=.93+.13*fine
+ }else if(/snow|calcite/.test(n)){
+ rgb=[224,234,243];mul=.96+.04*large+.03*fine
+ }else if(/wool|carpet/.test(n)){
+ mul=.88+.13*fine+.1*cluster
+ }else if(/sandstone/.test(n)){
+ mul=.86+.1*grain(x>>2,y>>2,seed)+.11*fine+.045*(y%4)
  }else if(masonry){
  const h=n.includes('brick')&&!stone?4:8,u=(x+Math.floor(y/h)*5)%8;
  mul=.78+.18*fine+.22*grain((x+Math.floor(y/h)*5)>>3,Math.floor(y/h));
- if(u===0||y%h===0){if(h===4)rgb=[181,157,138];else mul*=.59}
+ if(u===0||y%h===0){if(h===4)rgb=[187,146,121];else mul*=.59}
  else if(u===1||y%h===1)mul+=.14
  }else if(stone||/dirt|sand/.test(n)){
  mul=.76+.18*large+.22*cluster+.10*fine;
@@ -423,7 +500,7 @@ function sprite(id,face,shade,variant=0){
  }
  let packed=0;
  for(let k=0;k<3;k++){
- const exposure=[1.045,.87,.68][face]*[1,.69,.86,.57][shade];
+ const exposure=[1.04,.86,.67][face]*[1,.69,.86,.57][shade];
  let channel=(rgb[k]*mul+add)*exposure;
  if(shade===1||shade===3)channel=channel*[.94,1,1.13][k]+[2,4,8][k];
  else if(!face)channel*=[1.035,1,.96][k];
@@ -531,6 +608,86 @@ function render(part=null){
  context.putImageData(buf,0,0);if(part){crop=part;draw();return}queueDetail();const central=heights[axis(N/2,N/2)];plane=central>=0?central:128;mid=!cut&&central>=0?(hi-central)*8+N*4+4:(top+bottom)/2;extent=Math.max(1,2*(mid-top),2*(bottom-mid));draw()
 }
 // All chunks share a single projected pixel grid, independent of the 3D selection.
+const chunks11=new Map(),climate11=[
+ [1,1,1],[.83,.84,.85],[.79,.94,1.15],[1.26,1,.72],[.74,1.05,.86],[1.02,1.06,1.12],[.78,.85,.93],[.88,.97,.94]
+];
+const sea11=[[53,151,187],[67,128,123],[57,128,169],[63,177,178],[32,186,185],[59,161,191],[51,135,164],[48,147,181]];
+function illuminate(c){
+ if(c.light)return c.light;
+ const result=c.light=new Uint8Array(256*4),chunks=[];
+ for(let z=-1;z<=1;z++)for(let x=-1;x<=1;x++)chunks.push(chunks11.get([c.x+x*16,c.z+z*16].join())?.env);
+ const read=(x,z)=>chunks[((z+16)>>4)*3+((x+16)>>4)]?.[(z&15)*16+(x&15)]||0;
+ for(let j=0;j<256;j++){
+ const val=c.env[j],h=val&511,x=j&15,z=j>>4;
+ if(!h)continue;
+ let cover=0,shadow=0,moist=0,rr=0,gg=0,bb=0,wt=0;
+ for(let dx=-2;dx<=2;dx+=2)for(let dz=-2;dz<=2;dz+=2){
+ const a=read(x+dx,z+dz);
+ if(!a)continue;
+ const k=climate11[(a>>9)&7],w=(dx?1:2)*(dz?1:2);
+ rr+=k[0]*w;gg+=k[1]*w;bb+=k[2]*w;wt+=w;
+
+ }
+ for(let d=1;d<=15;d++){
+ const dy=(read(x-d,z-Math.round(d*.56))&511)-h;
+ shadow=Math.max(shadow,Math.min(1,Math.max(0,dy-d*.72+.4))*(1-d/23))
+ }
+ for(const [a,b] of [[x-1,z],[x+1,z],[x,z-1],[x,z+1]]){
+ const f=read(a,b);
+ cover+=Math.min(1,Math.max(0,(f&511)-h));
+ if(f>>12)moist++
+ }
+ const i=j*4;
+ result[i]=Math.round(255*(1-shadow*.36)*(1-cover*.065));
+ const wx=x+c.x-8,wz=z+c.z-8;
+ const tone=1+.039*Math.sin(wx*.17+wz*.094)+.025*Math.cos(wz*.39-wx*.071)-moist*.018;
+ result[i+1]=Math.round(rr/wt*tone*155);
+ result[i+2]=Math.round(gg/wt*tone*155);
+ result[i+3]=Math.round(bb/wt*tone*155)
+ }
+ return result
+}
+const hd11=new Map(),mips11=new Map();
+function texture11(id,face,shade,variant,size){
+ const key=(id*64+face*16+shade*4+variant)*128+size;
+ if(mips11.has(key))return mips11.get(key);
+ const base=sprite(id,face,shade,variant);
+ let pixels=base,n=16;
+ if(size>16){
+ const name=names[id],file=hd11.get(candidates(name,face).find(t=>packs.has(t)));
+ if(file){
+ n=Math.min(size,file.n);
+ pixels=new Uint32Array(n*n);
+ const small=packs.get(file.k);
+ for(let z=0;z<n;z++)for(let x=0;x<n;x++){
+ const j=Math.floor(16*z/n)*16+Math.floor(16*x/n),p=(Math.floor(z*file.n/n)*file.n+Math.floor(x*file.n/n))*4;
+ let col=0xff000000;
+ for(let b=0;b<3;b++){
+ const v=(base[j]>>>(8*b))&255,ref=small[j*4+b];
+ const factor=ref>5?v/ref:[1.04,.86,.67][face];
+ let raw=file.raw[p+b];
+ if(file.n===64&&n===32)raw=(raw+file.raw[p+b+4]+file.raw[p+b+256]+file.raw[p+b+260])*.25;
+ col|=Math.min(255,Math.round(file.raw[p+3]?raw*factor:v))<<(8*b)
+ }
+ pixels[z*n+x]=col
+ }
+ }
+ }else if(size<16){
+ n=2**Math.ceil(Math.log2(size));pixels=new Uint32Array(n*n);
+ const step=16/n,area=step*step;
+ for(let j=0;j<pixels.length;j++){
+ let red=0,green=0,blue=0;
+ const start=(j%n)*step+Math.floor(j/n)*step*16;
+ for(let y=0;y<step;y++)for(let x=0;x<step;x++){
+ const col=base[start+x+16*y];red+=col&255;green+=col>>8&255;blue+=col>>16&255
+ }
+ pixels[j]=0xff000000|Math.round(red/area)|(Math.round(green/area)<<8)|(Math.round(blue/area)<<16)
+ }
+ }
+ const value={pixels,n};
+ if(mips11.size>=2400)mips11.delete(mips11.keys().next().value);
+ mips11.set(key,value);return value
+}
 const landscape=new Map(),materials=new Set(),sheet=document.createElement('canvas'),sheetCtx=sheet.getContext('2d');
 let surfaces=0,stamp=0,lastSheet=null;
 function addSurface(key,mesh){
@@ -540,8 +697,13 @@ function addSurface(key,mesh){
  const list=mesh.chunks;
  surfaces-=landscape.get(key)?.length||0;
  for(let c of list){
- c.x=rx*512+(c.j%32)*16+8;c.z=rz*512+(c.j>>5)*16+8;c.palette=palette
+ c.x=rx*512+(c.j%32)*16+8;c.z=rz*512+(c.j>>5)*16+8;c.palette=palette;chunks11.set([c.x,c.z].join(),c)
  }
+ for(const c of list){
+ if(c.j%32!==0&&c.j%32!==31&&c.j>=32&&c.j<992)continue;
+ for(let a=-16;a<=16;a+=16)for(let b=-16;b<=16;b+=16){
+ const near=chunks11.get([c.x+a,c.z+b].join());if(near)near.light=null
+ }}
  landscape.set(key,list);surfaces+=list.length;stamp++
 }
 const path10=[0,1,2,3].map(r=>Array.from({length:256},(_,i)=>{
@@ -549,8 +711,8 @@ const path10=[0,1,2,3].map(r=>Array.from({length:256},(_,i)=>{
 }));
 const grids10=new Map();
 function worldSheet(r){
- if(!surfaces||cut||zoom*r<.095)return false;
- let unit=zoom*r>.82?16:zoom*r>.39?8:zoom*r>.19?4:2;
+ if(!surfaces||cut||(source&&zoom*r<.095))return false;
+ let unit=hd11.size&&zoom*r>4.4?64:hd11.size&&zoom*r>2.1?32:zoom*r>.82?16:zoom*r>.39?8:zoom*r>.19?4:2;
  const width=innerWidth/zoom,height=innerHeight/zoom;
  while(unit>2&&width*height*(unit/8)**2>11500000)unit/=2;
  const s=unit/8;
@@ -581,41 +743,58 @@ function drawLandscape(context,W,B,L,U,unit,lists){
  if(!grids10.has(unit))grids10.set(unit,facets(s));
  const grid=grids10.get(unit),order=path10[rot],right=1<<((4-rot)%4),leftFace=1<<((5-rot)%4);
  const cache=new Map();
+ const green11=names.map(n=>/grass_block|_leaves$|vine|short_grass|tall_grass|fern/.test(n)&&!/cherry|azalea/.test(n));
+ const emissive11=names.map(n=>/lava|lantern|torch|shroomlight|glowstone/.test(n));
+ let lighting,column,env,wx,wz;
  function paint(id,face,shade,variant,bx,by){
  const tag=id*64+face*16+shade*4+variant;
  let px=cache.get(tag);
  if(!px){
- const plant=plants.has(id),tile=sprite(id,face,shade,variant),arr=[];
+ const plant=plants.has(id),arr=[];
  if(plant){
  for(let y=0;y<unit*1.5;y++)for(let x=0;x<unit*1.25;x++){
  const col=flora(names[id],variant,Math.floor(x*12.8/unit),Math.floor(y*10.66/unit));
  if(col)arr.push(x+Math.floor(unit*.375),y,col)
  }
- }else for(const [x,y,i] of grid[face])arr.push(x,y,tile[i]);
- px=new Uint32Array(arr);cache.set(tag,px)
+ }else{
+ const {pixels,n}=texture11(id,face,shade,variant,unit);
+ for(const [x,y,i,u,v] of grid[face])arr.push(x,y,pixels[Math.min(n-1,Math.floor(u*n))+n*Math.min(n-1,Math.floor(v*n))])
  }
- const alpha=id===water?(shade===3?.86:.56):glassIds.has(id)?.46:1;
+ px=new Uint32Array(arr);if(cache.size>360)cache.clear();cache.set(tag,px)
+ }
+ const f=column*4,brightness=sun&&!emissive11[id]?lighting[f]/255:1;
+ const tint=green11[id]&&(!face||names[id]!=='grass_block');
+ let red=brightness,green=.94*brightness+.06,blue=.78*brightness+.22;
+ if(tint){red*=lighting[f+1]/155;green*=lighting[f+2]/155;blue*=lighting[f+3]/155}
+ let alpha=glassIds.has(id)?.46:1;
+ if(id===water){
+ const depth=Math.max(1,env>>>12),k=1-Math.exp(-depth*.235),rgb=sea11[(env>>9)&7];
+ const ripple=.99+.028*Math.sin(wx*.46+wz*.18)+.015*Math.cos(wx*.28-wz*.92);
+ red*=ripple*(rgb[0]*(1-k)+27*k)/54;
+ green*=ripple*(rgb[1]*(1-k)+80*k)/155;
+ blue*=ripple*(rgb[2]*(1-k)+143*k)/192;
+ alpha=.59+.4*k
+ }
  for(let q=0;q<px.length;q+=3){
  const x=bx+px[q],y=by+px[q+1];if(x<0||x>=W||y<0||y>=B)continue;
  const pos=y*W+x,col=px[q+2],bg=out[pos];
- if(alpha===1||!bg)out[pos]=col;
- else{
- let mix=0xff000000;
- for(let k=0;k<24;k+=8)mix|=Math.round(((col>>>k)&255)*alpha+((bg>>>k)&255)*(1-alpha))<<k;
- out[pos]=mix
+ let R=(col&255)*red,G=((col>>8)&255)*green,Bc=((col>>16)&255)*blue;
+ if(alpha<1&&bg){
+ R=R*alpha+(bg&255)*(1-alpha);G=G*alpha+((bg>>8)&255)*(1-alpha);Bc=Bc*alpha+((bg>>16)&255)*(1-alpha)
  }
+ out[pos]=0xff000000|Math.min(255,R+.5)|(Math.min(255,G+.5)<<8)|(Math.min(255,Bc+.5)<<16)
  }
  }
  for(const {x,y,c} of visible){
- const {faces,starts,palette}=c;
+ const {faces,starts,palette}=c;lighting=illuminate(c);
  for(let i=0;i<256;i++){
  const j=order[i],a=i%16,b=i>>4,bx=x+(a-b-1)*unit;
  if(bx>=W||bx+unit*2<=0)continue;
- const sy=y+(a+b-16)*unit/2;
+ const sy=y+(a+b-16)*unit/2;column=j;env=c.env[j];wx=c.x-8+j%16;wz=c.z-8+(j>>4);
  for(let q=starts[j];q<starts[j+1];q++){
  const word=faces[q],h=word&511,by=sy-h*unit;
  if(by>=B||by+2*unit<=0)continue;
- const flags=word>>>9&31,id=palette[word>>>16],light=word>>>14&3,shade=sun||light===3?light:0;
+ const flags=word>>>9&31,id=palette[word>>>16],light=word>>>14&3,shade=id===water?0:sun&&light===1&&h+1<(env&511)?2:0;
  if(!(flags&(right|leftFace|16)))continue;
  const variant=grain(c.x-8+j%16,c.z-8+(j>>4),h)*4|0;
  if(!plants.has(id)){
@@ -657,12 +836,13 @@ function project(x,z){
  let [a,b]=rotXZ(x-ox,z-oz);return [innerWidth/2+dx+8*zoom*(a-b),center()+dy+4*zoom*(a+b)]
 }
 function startAtlas(f){
- overviewPending=source.size>1;epoch++;let run=epoch;worker?.terminate();worker=null;atlas.clear();landscape.clear();materials.clear();stamp++;surfaces=0;lastSheet=null;flush9();worldMode=false;
+ overviewPending=source.size>1;epoch++;let run=epoch;worker?.terminate();worker=null;atlas.clear();landscape.clear();chunks11.clear();materials.clear();stamp++;surfaces=0;lastSheet=null;flush9();worldMode=false;
  $('progress').textContent='Строю обзор…';$('world').disabled=false;
  const accept=m=>{
  if(run!==epoch)return;
  addSurface(m.key,m.mesh);atlas.set(m.key,m.tile);
- for(let r=0;r<4;r++)for(let l of [1,2,4,8,16])drop9(r+'|'+m.key+'|'+l);
+ const [rx,rz]=m.key.split(',').map(Number);
+ for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let r=0;r<4;r++)for(let l of [1,2,4,8,16])drop9(r+'|'+[rx+a,rz+b].join()+'|'+l);
  $('progress').textContent=(m.done===m.total?'Готово':'Рендер')+' · '+m.done+' / '+m.total+' · Чанков HD '+surfaces+(m.errors?' · пропущено '+m.errors:'');
  if(m.done===m.total&&files.size)textures().then(()=>{if(run===epoch){stamp++;flush9();schedule()}});
  if((worldMode||overviewPending)&&m.done===m.total){overviewPending=false;fitWorld()}else schedule()
@@ -670,7 +850,7 @@ function startAtlas(f){
  const fallback=()=>scan(f,accept,focusXY,()=>epoch!==run).catch(()=>{$('progress').textContent='Обзор недоступен'});
  try{
  let script="const dec=new TextDecoder();const colors="+JSON.stringify(colors.map(([re,c])=>[re.source,c]))+".map(([p,c])=>[new RegExp(p),c]);\n"+[unpack,index,nbt,pigment,surfaceBuilder,sample,scan].map(fn=>fn.toString()).join('\n')+
- "\nlet focus;onmessage=e=>{focus=e.data.focus;if(e.data.file)scan(e.data.file,m=>postMessage(m,[m.tile.buffer,...m.mesh.chunks.flatMap(c=>[c.starts.buffer,c.faces.buffer])]),()=>focus,()=>false).catch(e=>postMessage({failed:true}))}";
+ "\nlet focus;onmessage=e=>{focus=e.data.focus;if(e.data.file)scan(e.data.file,m=>postMessage(m,[m.tile.buffer,...m.mesh.chunks.flatMap(c=>[c.env.buffer,c.starts.buffer,c.faces.buffer])]),()=>focus,()=>false).catch(e=>postMessage({failed:true}))}";
  let url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url);
  const fail=()=>{if(run===epoch&&worker){worker.terminate();worker=null;fallback()}};
  worker.onmessage=e=>e.data.failed?fail():accept(e.data);worker.onerror=fail;
@@ -779,7 +959,7 @@ function draw(){
  let r=Math.min(devicePixelRatio,3,Math.sqrt(12582912/(innerWidth*innerHeight))),w=Math.round(innerWidth*r),h=Math.round(innerHeight*r);
  if(v.width!==w||v.height!==h){v.width=w;v.height=h}
  ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);ctx.imageSmoothingEnabled=zoom*r<1;ctx.imageSmoothingQuality='high';
- if(source&&!cut&&surfaces&&worldSheet(r))return;
+ if(!cut&&surfaces&&worldSheet(r))return;
  backdrop();
  if(source&&atlas.size&&!cut)return;
  let x0=innerWidth/2+dx-img.width*zoom/2,y0=center()+dy-mid*zoom;
@@ -837,20 +1017,68 @@ function lock(val){
  busy=val;for(let id of ['openVolume','go','file','pack','size','left','right','cut','sun','world'])$(id).disabled=val||id==='world'&&!source
 }
 function demo(){
- for(let x=0;x<N;x++)for(let z=0;z<N;z++){
- const y=Math.floor(65+6*Math.cos(x/12)+4*Math.sin(z/11));
- const tunnel=Math.abs(z-N/2-6*Math.sin(x/12)),lake=Math.abs(x-N/2-12*Math.sin(z/18));
- for(let j=17;j<=y;j++){
- if((j>=28&&j<=37&&tunnel<6)||(j>=28&&j<=43&&lake<9)){
- if(j<=29)put(x,j,z,block(x<N/2?'water':'lava'));
+ const mound=(x,z,c,d,w,h)=>Math.exp(-(((x-c)/w)**2+((z-d)/h)**2));
+ const trees=[];
+ const rnd=(x,z)=>grain(x,z,822);
+ function noise(x,z,k){
+ const a=Math.floor(x/k),b=Math.floor(z/k),u=x/k-a,v=z/k-b;
+ return ((1-u)*rnd(a,b)+u*rnd(a+1,b))*(1-v)+v*((1-u)*rnd(a,b+1)+u*rnd(a+1,b+1))-.5
+ }
+ const pos=(x,y,z,n)=>put(x+N/2,y,z+N/2,block(n));
+ for(let x=-N/2;x<N/2;x++)for(let z=-N/2;z<N/2;z++){
+ const rock=noise(x,z,16)*9+noise(x,z,7)*4+noise(x,z,3)*1.8;
+ const ridge=49*mound(x,z,-58,-51,29,33)+27*mound(x,z,-30,-65,31,29)+27*mound(x,z,59,-67,39,34)+22*mound(x,z,-74,5,22,41);
+ const river=Math.abs(z-34-11*Math.sin((x+21)*.047)+Math.sin(x*.17));
+ let y=70+ridge+rock*(.6+ridge*.048)+noise(x,z,38)*11-20*mound(x,z,22,40,39,29)-14*Math.exp(-((river/11)**2));
+ const flat=Math.max(0,Math.min(1,(25-Math.hypot(x,z))/12));
+ y=Math.floor(y*(1-flat)+68*flat);
+ const top=y<65?'sand':y>101+rock?'snow_block':ridge>23&&noise(x,z,10)>.012?'stone':'grass_block';
+ for(let i=17;i<=y;i++){
+ if(i>=28&&i<=40&&(Math.abs(z-7*Math.sin(x/11))<6||Math.abs(x-10*Math.cos(z/13))<7)){
+ if(i<=29)pos(x,i,z,x<0?'water':'lava');
  continue
  }
- put(x,j,z,block(j===y?(y<64?'sand':'grass_block'):j>y-4?'dirt':'stone'))}
- for(let j=y+1;j<=63;j++)put(x,j,z,water);
- if(y>64&&(x*133+z*217+x*z)%97===0){
- for(let h=1;h<=7;h++)put(x,y+h,z,block('spruce_log'));
- for(let h=4;h<=10;h++)for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if(a*a+b*b<((11-h)*.4+.5)**2)put(x+a,y+h,z,block('spruce_leaves'))
- }}
+ pos(x,i,z,i===y?top:i>y-4&&top==='grass_block'?'dirt':'stone')
+ }
+ for(let i=y+1;i<=63;i++)pos(x,i,z,'water');
+ if(top==='grass_block'&&Math.hypot(x,z)>15){
+ const r=grain(x,z,468);
+ if(r<.012+.063*Math.max(0,noise(x,z,21))&&x%2===0)trees.push([x,y,z]);
+ else if(r>.91)pos(x,y+1,z,r>.999?'poppy':r>.997?'dandelion':'short_grass')
+ }
+ }
+ for(const [x,y,z] of trees){
+ const pine=rnd(x,z)<.78||y>78,h=pine?8+Math.floor(grain(x,z,127)*9):6;
+ const wood=pine?'spruce':rnd(z,x)>.74?'birch':'oak';
+ for(let k=h;k>=3;k--){
+ const r=pine?Math.min(3,Math.floor((h-k)*.39)+((h-k)%3===1?1:0)):k===h?1:2;
+ for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(a*a+b*b<=r*r+grain(x+a,z+b,k)*2)pos(x+a,y+k,z+b,wood+'_leaves')
+ }
+ for(let k=1;k<h;k++)pos(x,y+k,z,wood+'_log')
+ }
+ for(let x=-10;x<=10;x++)for(let z=-7;z<=7;z++){
+ const edge=Math.abs(x)===10||Math.abs(z)===7;
+ for(let h=69;h<=75;h++)if(h===69||edge){
+ const post=x%5===0&&Math.abs(z)===7||Math.abs(x)===10&&z%6===0;
+ const window=h>=72&&h<=73&&(Math.abs(z)===7?Math.abs(x)%5===2||Math.abs(x)%5===3:Math.abs(z)>1&&Math.abs(z)<5);
+ pos(x,h,z,h===69?'stone_bricks':post?'spruce_log':window?'glass':'oak_planks')
+ }
+ }
+ for(let z=-9;z<=9;z++)for(let x=-12;x<=12;x++){
+ const y=84-Math.abs(z);
+ if(Math.abs(x)===10)for(let j=76;j<y;j++)pos(x,j,z,z===0?'spruce_log':'oak_planks');
+ pos(x,y,z,Math.abs(x)===12||z===0?'dark_oak_planks':'bricks')
+ }
+ for(let y=76;y<=85;y++)for(let x=-6;x<-4;x++)for(let z=2;z<=3;z++)pos(x,y,z,'stone_bricks');
+ for(let x=-2;x<=2;x++)for(let z=8;z<=22;z++)pos(x,69,z,'spruce_planks');
+ for(let z=9;z<=22;z+=4)for(const x of [-2,2]){
+ for(let y=63;y<=70;y++)pos(x,y,z,'spruce_log');
+ pos(x,71,z,'lantern')
+ }
+ const builder=surfaceBuilder();
+ for(let x=0;x<N;x+=16)for(let z=0;z<N;z+=16)builder.demoChunk(x,z,data,heights,N,names);
+ landscape.clear();materials.clear();chunks11.clear();surfaces=0;
+ addSurface('0,0',builder.finish());ox=oz=N/2
 }
 async function show(f=null,keep=false,target=null){
  if(busy)return;overviewPending=false;lock(true);if(!target)clearTimeout(pending);
@@ -898,7 +1126,7 @@ $('go').onclick=()=>source?show():$('file').click();
 $('size').onchange=()=>show();
 $('pack').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;e.target.value='';lock(true);
- try{$('note').textContent='Подбираю текстуры…';files=await index(f,true);packs.clear();await textures();stamp++;flush9();render()}
+ try{$('note').textContent='Подбираю текстуры…';files=await index(f,true);packs.clear();hd11.clear();await textures();stamp++;flush9();render()}
  catch(err){$('note').textContent=err.message}finally{lock(false)}
 };
 $('world').onclick=()=>{clearTimeout(pending);cut=false;$('cut').setAttribute('aria-pressed','false');render();fitWorld()};

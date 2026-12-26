@@ -79,3 +79,31 @@ test('the atlas retains negative-Y materials, including isolated pillars under a
   assert.equal(face&511,0);
   assert.equal(face>>>9&31,31);
 });
+
+test('surface reads packed biome and water depth across section boundaries',()=>{
+  const build=runInNewContext(between('function surfaceBuilder()', 'function sample(')+';surfaceBuilder');
+  const builder=build();
+  const data=new DataView(new ArrayBuffer(8));data.setBigUint64(0,1n<<48n);
+  builder.add({sections:[{Y:0,block_states:{palette:['water']},biomes:{palette:['minecraft:plains','minecraft:taiga'],data}}]},0);
+  const e=builder.finish().chunks[0].env;
+  assert.equal(e[0]>>9&7,2);
+  assert.equal(e[4]>>9&7,0);
+  assert.equal(e[0]>>12,15);
+});
+test('averaged ISO textures retain brightness between zoom levels',()=>{
+  const sample=runInNewContext(between('const hd11=', 'const landscape=')+';texture11',{
+    sprite:()=>Uint32Array.from({length:256},(_,i)=>i%2?0xffffffff:0xff000000)
+  });
+  for(const unit of [2,4,6,8])assert.ok(sample(1,0,0,0,unit).pixels.every((p:number)=>p===0xff808080));
+});
+test('HD texture resolves fine detail at 64 and averages to 32',()=>{
+  const sample=runInNewContext(between('const hd11=', 'const landscape=')+
+    "hd11.set('test',{k:'test',n:64,raw});texture11",{
+    sprite:()=>new Uint32Array(256).fill(0xff808080),names:['air','test'],candidates:()=>['test'],
+    packs:new Map([['test',new Uint8Array(1024).fill(128)]]),
+    raw:Uint8Array.from({length:64*64*4},(_,i)=>i%4===3?255:i%8<4?32:224)
+  });
+  const fine=sample(1,0,0,0,64);
+  assert.equal(fine.n,64);assert.equal(fine.pixels[0]&255,32);assert.equal(fine.pixels[1]&255,224);
+  assert.equal(sample(1,0,0,0,32).pixels[0]&255,128);
+});
