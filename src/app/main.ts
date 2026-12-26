@@ -393,14 +393,39 @@ $('#open3d').onclick = () => { if (world === 'minecraft_overworld') openIso(view
 function openIso(x: number, z: number) {
   if (lode.open || !Number.isFinite(x) || !Number.isFinite(z)) return;
   const url = 'https://zexoramap.lodeway.app/#x=' + Math.floor(x) + '&z=' + Math.floor(z);
-  $<HTMLAnchorElement>('#external3d').href = url;
+  const snapshot = './iso.html#x=' + Math.floor(x) + '&z=' + Math.floor(z);
+  const external = $<HTMLAnchorElement>('#external3d');
+  external.href = url;
+  const toggle = $('#zipIso');
+  toggle.textContent = 'ISO · ZIP';
+  toggle.setAttribute('aria-pressed', 'false');
+  $('.lodeBar strong').textContent = 'Lodeway';
   sheet(null); closePicker(); stop(); saveView();
   lode.showModal(); tiles.pause(true);
-  lode.append(el('iframe', { title: 'Lodeway · Zexora SMP', referrerPolicy: 'no-referrer', src: url }));
+  const liveFrame = el('iframe', { title: 'Lodeway · Zexora SMP', referrerPolicy: 'no-referrer', src: url });
+  lode.append(liveFrame);
+  let localFrame: HTMLIFrameElement | undefined;
+  toggle.onclick = () => {
+    const local = !liveFrame.hidden;
+    if (!localFrame) {
+      localFrame = document.createElement('iframe');
+      localFrame.title = 'Zexora ISO · ZIP';
+      localFrame.referrerPolicy = 'no-referrer';
+      localFrame.src = snapshot;
+      lode.append(localFrame);
+    }
+    liveFrame.hidden = local;
+    localFrame.hidden = !local;
+    toggle.textContent = local ? 'Lodeway' : 'ISO · ZIP';
+    toggle.setAttribute('aria-pressed', String(local));
+    $('.lodeBar strong').textContent = local ? 'Zexora ISO' : 'Lodeway';
+    external.href = local ? snapshot : url;
+  };
 };
 $('#back2d').onclick = () => lode.close();
 lode.addEventListener('close', () => {
-  lode.querySelector('iframe')?.remove();
+  $('#zipIso').onclick = null;
+  lode.querySelectorAll('iframe').forEach(frame => frame.remove());
   tiles.pause(document.hidden); reconnect(); redraw();
 });
 $('#menuBtn').onclick = () => { sheet($('#menu').hidden ? 'menu' : null); renderMenu(); };

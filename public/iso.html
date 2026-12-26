@@ -1,0 +1,531 @@
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 0.6</title>
+<style>
+html{color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;color:#f5f4ff;background:radial-gradient(ellipse at center,#283448,#0b101c);font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#121828ed;border:1px solid #ffffff24;padding:11px;border-radius:19px;width:max-content;max-width:96vw;box-shadow:0 7px 30px #0004}header{top:12px}footer{bottom:12px}b{letter-spacing:2px;margin:0 9px}em{color:#80e8c4;font-style:normal}button,input,label{font:inherit;color:inherit;background:#283349;border:0;border-radius:10px;padding:10px;cursor:pointer}input{width:88px;cursor:text}label,#go{background:#89f2cd;color:#10291f;font-weight:650}button:hover,label:hover{filter:brightness(1.2)}small{display:block;flex-basis:100%;text-align:center;color:#c6cfe4;max-width:630px}button:disabled{opacity:.5}
+select{font:inherit;color:white;background:#283349;border:0;padding:10px;border-radius:10px}button[aria-pressed=true]{color:#98ffde;background:#194441}#packLabel{color:#b8eedf;background:#234142}button,input,label,select{touch-action:manipulation}#note{font-size:12px;color:#96dec8}#msg{overflow-wrap:anywhere}header,footer{max-width:calc(100vw - 16px)}@media(max-width:670px){body{font-size:13px}header,footer{gap:5px;padding:7px}button,input,label,select{padding:9px 7px}input{width:66px}b{margin:0 3px}header{top:5px}footer{bottom:5px}}
+#aim{position:fixed;left:50%;top:50%;pointer-events:none;width:10px;height:10px;border:1.5px solid white;box-shadow:0 0 0 1px #0009;border-radius:50%;transform:translate(-50%,-50%);opacity:.8}#progress{color:#82dfc3}#progress:empty{display:none}#bar,#tools{backdrop-filter:blur(15px);gap:6px}#tools{max-width:96vw}#world{color:#87efcb;border:1px solid #539e8a}#bar small{flex-basis:100%}#bar{max-width:min(790px,96vw)}#bar input{width:78px}#bar input[type=file]{display:none}#note{font-size:11px}#aim{background:#0003}body{overflow:hidden}canvas:active{cursor:grabbing}button:focus-visible{outline:2px solid #87efcb}@media(max-width:580px){#bar{width:96vw}#bar small{font-size:11px}#bar input{width:68px}#tools{gap:4px}#tools button{font-size:12px;padding:8px 6px}#bar,#tools{border-radius:13px}}@media(max-width:540px){#bar{box-sizing:border-box;display:grid;grid-template-columns:auto auto auto auto;max-width:calc(100vw - 14px)}#bar b{grid-column:span 2;text-align:center}#bar small{grid-column:1/-1}#bar input{width:100%;min-width:0}#bar label{text-align:center}#bar .coord{display:flex;align-items:center;gap:4px}#bar .coord input{width:58px}#bar label,#bar button,#bar select{padding:7px 4px}}@media(max-width:365px){#bar{font-size:11px}#bar .coord input{width:43px}}@media(max-height:500px){#note{display:none}#bar,#tools{padding:4px;gap:3px}#bar small{font-size:10px}button,input,label,select{padding:5px 7px}}
+</style>
+<canvas id="view"></canvas><div hidden id=aim></div>
+<header id=bar><b>ZEXORA <em>ISO 0.6</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=note>Текстуры · JAR клиента или ZIP ресурспака</small></header>
+<footer id=tools><button id=left>↶ 90°</button><button id=minus>−</button><button id=reset>По центру</button><button id=plus>+</button><button id=right>↷ 90°</button><button id=cut aria-pressed="false">Разрез</button><button id=sun aria-pressed="true">Тени</button><button id=world disabled>Весь мир</button><button id=png>PNG ↓</button></footer>
+<script>
+'use strict';
+const dec=new TextDecoder(),H=384;let N=192;
+async function unpack(bytes,fmt,limit){
+ const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream(fmt)).getReader(),parts=[];let size=0;
+ for(;;){let {done,value}=await reader.read();if(done)break;if((size+=value.length)>limit){reader.cancel();throw Error('Превышен лимит распаковки')}parts.push(value)}
+ return new Uint8Array(await new Blob(parts).arrayBuffer())
+}
+async function index(f,pack=false){
+ let regions=new Map(),slice=async(p,n)=>new DataView(await f.slice(p,p+n).arrayBuffer());
+ let modern=new Map(),nested=false;
+ function add(name,read){
+ name=name.replaceAll('\\','/').replace(/\/+/g,'/');
+ if(pack){let m=name.match(/(?:^|\/)assets\/minecraft\/textures\/block\/([a-z0-9_]+)\.png$/i);if(m)regions.set(m[1],read);return}
+ if(/\.zip$/i.test(name))nested=true;
+ const isMain=/(?:^|\/)dimensions\/minecraft\/overworld\/region\//i.test(name);
+ if(!isMain&&/(^|\/)(DIM-?1|dimensions|the_nether|the_end|[^/]+_(nether|the_end))\//i.test(name))return;
+ const m=name.match(/(?:^|(?:^|\/)region\/)r\.(-?\d+)\.(-?\d+)\.mca$/i);
+ if(m)(isMain?modern:regions).set([+m[1],+m[2]].join(),read)
+ }
+ if(/\.mca$/i.test(f.name))add(f.name,async()=>new Uint8Array(await f.arrayBuffer()));
+ else{
+ let tail=await slice(Math.max(0,f.size-65557),65557),p=tail.byteLength-22;
+ while(p>=0&&tail.getUint32(p,true)!==0x06054b50)p--;
+ if(p<0)throw Error('Нужен ZIP мира Java');
+ let len=tail.getUint32(p+12,true);if(len>32e6)throw Error('Слишком большой каталог ZIP или ZIP64');
+ let dir=await slice(tail.getUint32(p+16,true),len);
+ for(let i=0;i<len;){
+ if(dir.getUint32(i,true)!==0x02014b50)throw Error('Ошибка каталога ZIP');
+ let u=j=>dir.getUint16(i+j,true),v=j=>dir.getUint32(i+j,true),n=u(28),method=u(10),size=v(20),off=v(42);
+ add(dec.decode(new Uint8Array(dir.buffer,i+46,n)),async()=>{
+ if(size>(pack?2e6:128e6)||![0,8].includes(method))throw Error('Не поддерживается формат региона');
+ let h=await slice(off,30),start=off+30+h.getUint16(26,true)+h.getUint16(28,true);
+ let b=new Uint8Array(await f.slice(start,start+size).arrayBuffer());return method?unpack(b,'deflate-raw',pack?4e6:128e6):b
+ });i+=46+n+u(30)+u(32)
+ }}
+ if(pack){if(!regions.size)throw Error('Нет assets/minecraft/textures/block в этом файле');return regions}
+ if(modern.size)return modern;
+ if(!regions.size)throw Error(nested?'Внутри архива есть ещё ZIP. Распакуй внешний архив и выбери ZIP мира.':'Нет регионов обычного мира. Выбери ZIP мира Java или файл r.X.Z.mca из папки region.');
+ return regions
+}
+function nbt(b){
+ let d=new DataView(b.buffer,b.byteOffset,b.length),p=0,budget=500000;
+ function take(n){let a=p;p+=n;if(n<0||p>b.length)throw Error('NBT');return a}
+ const byte=()=>d.getUint8(take(1)),int=()=>d.getInt32(take(4)),str=()=>{let n=d.getUint16(take(2));return dec.decode(b.subarray(take(n),p))};
+ function read(t,k=0){
+ if(--budget<0||k>64)throw Error('NBT limit');
+ if(t===1)return d.getInt8(take(1));
+ if(t===3)return int();
+ if([2,4,5,6].includes(t)){take([0,1,2,4,8,4,8][t]);return}
+ if(t===8)return str();
+ if(t===9){let a=byte(),n=int();if(n<0||n>budget)throw Error('NBT list');return Array.from({length:n},()=>read(a,k+1))}
+ if(t===10){let o=Object.create(null),a;while(a=byte()){let key=str();o[key]=read(a,k+1)}return o}
+ if([7,11,12].includes(t)){let n=int()*(t===7?1:t===11?4:8);return new DataView(b.buffer,b.byteOffset+take(n),n)}
+ throw Error('NBT type')
+ }
+ if(byte()!==10)throw Error('NBT root');str();return read(10)
+}
+const colors=[[/^(air|cave_air|void_air|light|structure_void)$/,0],[/water|kelp|seagrass/,0x409cc9],[/lava|torch|lantern/,0xff9e33],[/cherry_leaves|pink/,0xf7baca],[/spruce_leaves/,0x285b48],[/leaves|vine/,0x407637],[/grass|moss|fern/,0x87b957],[/snow|white|birch_log|quartz/,0xf1f5f4],[/sand|end_stone|birch/,0xe7d39b],[/glass|ice/,0x9edbeb],[/brick(?!.*stone)|red_|granite/,0xb4604d],[/dark_oak|spruce|log|wood|barrel/,0x795234],[/oak|planks|chest|fence|door/,0xc99959],[/dirt|mud|root/,0x926747],[/deepslate|black|coal|obsidian|bedrock/,0x3e4050],[/gold|yellow|hay/,0xf2c443],[/blue|lapis/,0x435aa2],[/copper|prismarine/,0x4aa492],[/./,0x929196]];
+function fill(root,cx,cz,put){
+ if(!Array.isArray(root.sections))throw Error('sections');
+ for(let s of root.sections){
+ let a=s.block_states;if(!a?.palette?.length)continue;
+ let pal=a.palette.map(v=>{
+ const id=typeof v==='string'?v:v?.id??v?.Name??v?.name??v?.[''];
+ if(typeof id!=='string'||!id)throw Error('формат палитры, секция '+s.Y);
+ const name=id.replace(/^minecraft:/,'');
+ return block(name)
+ });
+ if(pal.length>1&&!a.data?.byteLength)throw Error('нет индексов блоков Y='+s.Y);
+ if(pal.length===1&&!pal[0])continue;
+ let bits=Math.max(4,Math.ceil(Math.log2(pal.length))),count=Math.floor(64/bits),mask=(1n<<BigInt(bits))-1n,w=0n;
+ for(let i=0;i<4096;i++){
+ if(pal.length===1){if(pal[0])put(cx*16+(i&15),s.Y*16+(i>>8),cz*16+((i>>4)&15),pal[0]);continue}
+ if(i%count===0)w=a.data.getBigUint64(8*Math.floor(i/count));
+ let col=pal[Number(w&mask)];w>>=BigInt(bits);
+ if(col)put(cx*16+(i&15),s.Y*16+(i>>8),cz*16+((i>>4)&15),col)
+ }}
+}
+const decoded=new Map();
+async function load(regions,x,z,put){
+ let cache=regionCache,ok=0,bad=0,issue='';
+ for(let cx=Math.floor((x-N/2)/16);cx<=Math.floor((x+N/2-1)/16);cx++)
+ for(let cz=Math.floor((z-N/2)/16);cz<=Math.floor((z+N/2-1)/16);cz++){
+ let key=[cx>>5,cz>>5].join();if(!regions.has(key))continue;
+ if(!cache.has(key)){if(cache.size>=4)cache.delete(cache.keys().next().value);cache.set(key,await regions.get(key)())}
+ const ck=cx+','+cz;
+ const drawChunk=sections=>fill({sections},cx,cz,put);
+ if(decoded.has(ck)){drawChunk(decoded.get(ck));ok++;continue}
+ let b=cache.get(key),d=new DataView(b.buffer,b.byteOffset,b.length),p=(d.getUint32(4*((cx&31)+32*(cz&31)))>>>8)*4096;
+ if(!p)continue;
+ let mode=b[p+4],step='сжатие';try{let raw=b.subarray(p+5,p+4+d.getUint32(p));
+ if(![1,2,3].includes(mode))throw Error(mode===4?'LZ4 пока не поддерживается':'неизвестный формат');
+ const bytes=mode===3?raw:await unpack(raw,mode===1?'gzip':'deflate',8e6);
+ step='NBT';const root=nbt(bytes);
+ step='блоки v'+(root.DataVersion??'?');
+ const sections=root.sections.map(s=>({Y:s.Y,block_states:s.block_states?{palette:s.block_states.palette,data:s.block_states.data?new DataView(new Uint8Array(s.block_states.data.buffer,s.block_states.data.byteOffset,s.block_states.data.byteLength).slice().buffer):null}:null}));
+ drawChunk(sections);if(decoded.size>=400)decoded.delete(decoded.keys().next().value);decoded.set(ck,sections);ok++}catch(err){bad++;issue||='Чанк '+cx+', '+cz+' · код '+mode+' · '+step+' · '+String(err.message).slice(0,100)}
+ }
+ return {ok,bad,issue}
+}
+// Independent overview pass. Sample the top solid block on a 4x4 grid per chunk.
+function sample(root,tile,cx,cz,layers){
+ let remaining=16;
+ for(let s of [...root.sections].sort((a,b)=>b.Y-a.Y)){
+ const a=s.block_states;if(!a?.palette?.length)continue;
+ const pal=a.palette.map(v=>{
+ const n=(typeof v==='string'?v:v.id??v.Name??v.name??v['']??'air').replace(/^minecraft:/,'');
+ return colors.find(([re])=>re.test(n))[1]
+ });
+ if(pal.length===1&&!pal[0])continue;
+ const bits=Math.max(4,Math.ceil(Math.log2(pal.length))),per=Math.floor(64/bits),mask=(1n<<BigInt(bits))-1n;
+ for(let z=0;z<4;z++)for(let x=0;x<4;x++){
+ const j=((cz*4+z)*128+cx*4+x)*2;
+ if(layers&&s.Y>=-4&&s.Y<20){
+ for(let h=0;h<2;h++){
+ let p=(h*8+4)*256+(z*4+2)*16+x*4+2;
+ let c=pal.length===1?pal[0]:pal[Number((a.data.getBigUint64(Math.floor(p/per)*8)>>BigInt(p%per*bits))&mask)];
+ if(c)layers[(j>>1)*48+2*(s.Y+4)+h]=((c>>16)&224)|((c>>11)&28)|((c>>6)&3)||1;
+ }}
+ if(tile[j])continue;
+ for(let y=15;y>=0;y--){
+ let p=y*256+(z*4+2)*16+x*4+2;
+ let c=pal.length===1?pal[0]:pal[Number((a.data.getBigUint64(Math.floor(p/per)*8)>>BigInt(p%per*bits))&mask)];
+ if(c){tile[j]=c;tile[j+1]=s.Y*16+y+64;remaining--;break}
+ }}
+ if(!remaining&&!layers)return
+ }
+}
+async function scan(f,emit,focus,stopped){
+ const map=await index(f),queue=[...map.keys()];let done=0,errors=0;
+ while(queue.length&&!stopped()){
+ let [x,z]=focus(),best=Infinity,pos=0;
+ for(let i=0;i<queue.length;i++){
+ let [a,b]=queue[i].split(',').map(Number),dist=(a*512+256-x)**2+(b*512+256-z)**2;
+ if(dist<best){best=dist;pos=i}
+ }
+ const key=queue.splice(pos,1)[0],tile=new Uint32Array(32768),layers=map.size<=96?new Uint8Array(16384*48):null;
+ try{
+ const b=await map.get(key)(),d=new DataView(b.buffer,b.byteOffset,b.length);
+ for(let j=0;j<1024;j++){
+ if(stopped())return;
+ let p=(d.getUint32(j*4)>>>8)*4096;if(!p)continue;
+ try{
+ const mode=b[p+4],raw=b.subarray(p+5,p+4+d.getUint32(p));
+ if(![1,2,3].includes(mode))throw Error();
+ sample(nbt(mode===3?raw:await unpack(raw,mode===1?'gzip':'deflate',8e6)),tile,j%32,j>>5,layers)
+ }catch{errors++}
+ if(j%64===63)await new Promise(r=>setTimeout(r,0))
+ }
+ }catch{errors++}
+ emit({key,tile,layers,done:++done,total:map.size,errors})
+ }
+}
+
+const $=id=>document.getElementById(id),v=$('view'),ctx=v.getContext('2d'),img=document.createElement('canvas'),g=img.getContext('2d');
+const regionCache=new Map(),names=['air'],ids=new Map(),packs=new Map(),sprites=new Map();
+let files=new Map(),rot=0,cut=false,sun=true,source,busy=false,ox=0,oz=0,dx=0,dy=0,zoom=1,mid=0,frame=0,extent=0;
+function block(name){
+ if(/^(air|cave_air|void_air|structure_void|light|barrier)$/.test(name))return 0;
+ if(!ids.has(name)){ids.set(name,names.length);names.push(name)}
+ return ids.get(name)
+}
+const water=block('water');
+let data,heights;
+function init(n){N=n;data=new Uint16Array(N*N*H);heights=new Int16Array(N*N);heights.fill(-1)}
+function put(x,y,z,c){
+ if(x<0||z<0||x>=N||z>=N||y< -64||y>=320)return;
+ const j=z*N+x;data[(y+64)*N*N+j]=c;heights[j]=Math.max(y+64,heights[j])
+}
+function candidates(n,face){
+ const base=n.replace(/_(stairs|slab|fence|fence_gate|button|pressure_plate)$/,'');
+ return [n==='water'?'water_still':n==='lava'?'lava_still':'',n+(face?'_side':'_top'),n,base+'_planks',base,base+'s']
+}
+async function textures(){
+ let count=0;
+ const used=new Set(data);used.delete(0);
+ const tmp=document.createElement('canvas');tmp.width=tmp.height=16;let c=tmp.getContext('2d');c.imageSmoothingEnabled=false;
+ for(let id of used)for(let face of [0,1]){
+ let k=candidates(names[id],face).find(n=>files.has(n));if(!k)continue;
+ if(!packs.has(k)){
+ try{
+ let raw=await files.get(k)(),d=new DataView(raw.buffer,raw.byteOffset,raw.length);
+ if(d.getUint32(0)!==0x89504e47||d.getUint32(16)>1024||d.getUint32(20)>8192)continue;
+ let b=await createImageBitmap(new Blob([raw],{type:'image/png'}));
+ c.clearRect(0,0,16,16);c.drawImage(b,0,0,b.width,Math.min(b.width,b.height),0,0,16,16);b.close();
+ packs.set(k,c.getImageData(0,0,16,16).data)
+ }catch{continue}
+ }
+ count++
+ }
+ if(files.size)$('note').textContent=count?'Текстуры подключены · '+count+' совпадений для граней':'Нет совпадений для этого участка';
+ sprites.clear()
+}
+// Inverse projection for three half-open faces. Exactly 64 pixels per face.
+const shape=[[],[],[]];
+for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+ const a=(x+.5-8)/8,b=(y+.5)/4;
+ let f=0,u=(a+b)/2,w=(b-a)/2;
+ if(u<0||w<0)continue;
+ if(u>=1||w>=1){f=a<0?1:2;u=a<0?a+1:a;w=(b-2+Math.abs(a))/2}
+ if(w>=0&&w<1)shape[f].push([x,y,Math.floor(u*16)+16*Math.floor(w*16)])
+}
+function sprite(id,face,shade){
+ const key=id*16+face*4+shade;
+ if(sprites.has(key))return sprites.get(key);
+ const name=names[id],color=colors.find(([r])=>r.test(name))[1],tex=packs.get(candidates(name,face).find(n=>packs.has(n)));
+ const tint=/leaves|grass_block|water|fern|short_grass|vine/.test(name)&&!(face&&name==='grass_block')&&!/cherry|azalea/.test(name);
+ let out=new Uint32Array(256),base=[color>>16,(color>>8)&255,color&255];
+ for(let i=0;i<256;i++){
+ let rgb=0,noise=(((Math.imul(i+id*997,1597334677)>>>27)%17)-8)/110;
+ for(let k=0;k<3;k++){
+ let c=base[k];
+ if(!tex&&/leaves/.test(name))c*=.94+((i*173+i*i*5)%29)/150;
+ if(!tex&&/planks/.test(name)&&(i>>4)%4===0)c*=.75;
+ if(!tex&&/log/.test(name)&&face)c*=.85+((i%16)*7%11)/38;
+ if(!tex&&name==='water'&&((i*11+(i>>4)*3)%31===0))c+=24;
+ if(!tex&&name==='grass_block'&&face&&(i>>4)>3+(i%3))c=[132,92,64][k];
+ if(tex&&tex[i*4+3]>100)c=tex[i*4+k]*(tint?base[k]/155:1);
+ else c*=1+noise;
+ c*= [1,.82,.65][face]*[1,.70,.87,.59][shade];
+ rgb|=Math.min(255,Math.round(c))<<(k*8)
+ }
+ out[i]=0xff000000|rgb
+ }
+ sprites.set(key,out);return out
+}
+function axis(x,z){return [z*N+x,(N-1-x)*N+z,(N-1-z)*N+N-1-x,x*N+N-1-z][rot]}
+function render(){
+ const area=N*N,W=N*16;
+ let hi=0,lo=H;for(let h of heights)if(h>=0){hi=Math.max(hi,h);lo=Math.min(lo,h)}
+ if(lo>hi)lo=0;
+ const floor=cut?0:Math.max(0,lo-4);
+ const height=8*(hi-floor+N+2);
+ if(img.width!==W)img.width=W;if(img.height!==height)img.height=height;
+ let buf=g.createImageData(W,height),screen=new Uint32Array(buf.data.buffer);
+ const sx=axis(1,0)-axis(0,0),sz=axis(0,1)-axis(0,0);
+ let top=height,bottom=0;
+ function emit(id,face,shade,offset,alpha){
+ let tile=sprite(id,face,shade);
+ for(let [x,y,i] of shape[face]){
+ let q=offset+x+y*W,col=tile[i],bg=screen[q];
+ if(alpha<1&&bg){
+ let rgb=0;
+ for(let k=0;k<24;k+=8)rgb|=Math.round(((col>>>k)&255)*alpha+((bg>>>k)&255)*(1-alpha))<<k;
+ col=0xff000000|rgb
+ }
+ screen[q]=col
+ }}
+ for(let z=0;z<N;z++)for(let x=0;x<N;x++){
+ let j=axis(x,z),h=heights[j];if(h<0)continue;
+ let start=floor;
+ if(!cut){
+ start=Math.max(floor,Math.min(h-12,x===N-1? h-4:heights[j+sx]-5,z===N-1?h-4:heights[j+sz]-5));
+ if(data[j+h*area]===water)while(start>floor&&data[j+start*area]===water)start--;
+ }
+ for(let y=start;y<=h;y++){
+ let index=j+y*area,id=data[index];if(!id)continue;
+ let wet=id===water,above=data[index+area],l=z===N-1?0:data[index+sz],r=x===N-1?0:data[index+sx];
+ const visible=n=>!n||(!wet&&n===water);
+ if(!visible(above)&&!visible(l)&&!visible(r))continue;
+ let yy=(hi-y)*8+(x+z)*4,offset=yy*W+W/2+(x-z)*8-8;
+ top=Math.min(top,yy);bottom=Math.max(bottom,yy+16);
+ let shade=0;
+ if(sun&&visible(above)){
+ const a=j%N,b=Math.floor(j/N);
+ for(let d=1;d<=24&&a>=d&&b>=d;d++){
+ const p=j-d*(N+1),s=y+Math.ceil(d*.85);
+ if(heights[p]>=s&&data[p+s*area]&&data[p+s*area]!==water){shade=d>11?2:1;break}
+ }}
+ if(!shade&&sun&&visible(above)&&((j%N&&heights[j-1]>y)||(j>=N&&heights[j-N]>y)))shade=2;
+ if(wet&&visible(above)&&data[index-area]===water)shade=shade===1?3:2;
+ if(visible(l)&&(cut||z<N-1||y>=h-4))emit(id,1,shade,offset,wet?.46:1);
+ if(visible(r)&&(cut||x<N-1||y>=h-4))emit(id,2,shade,offset,wet?.46:1);
+ if(visible(above))emit(id,0,shade,offset,wet?(data[index-3*area]===water?.72:.42):1)
+ }}
+ g.putImageData(buf,0,0);const central=heights[axis(N/2,N/2)];plane=central>=0?central:128;mid=!cut&&central>=0?(hi-central)*8+N*4+4:(top+bottom)/2;extent=Math.max(1,2*(mid-top),2*(bottom-mid));draw()
+}
+let worker=null,epoch=0,pending=0,atlas=new Map(),strata=new Map(),worldZoom=.001,auto=false,plane=128,worldMode=false;
+const rotXZ=(x,z,r=rot)=>[[x,z],[-z,x],[-x,-z],[z,-x]][r];
+function focusXY(){
+ const [a,b]=rotXZ((-dx/16-dy/8)/zoom,(dx/16-dy/8)/zoom,(4-rot)%4);
+ return [ox+a,oz+b]
+}
+function project(x,z){
+ let [a,b]=rotXZ(x-ox,z-oz);return [innerWidth/2+dx+8*zoom*(a-b),center()+dy+4*zoom*(a+b)]
+}
+function startAtlas(f){
+ epoch++;let run=epoch;worker?.terminate();worker=null;atlas.clear();strata.clear();reliefCache.clear();worldMode=false;
+ $('progress').textContent='Строю обзор…';$('world').disabled=false;
+ const accept=m=>{
+ if(run!==epoch)return;
+ atlas.set(m.key,m.tile);if(m.layers)strata.set(m.key,m.layers);
+ const [rx,rz]=m.key.split(',').map(Number);
+ for(let k of [m.key,[rx+1,rz],[rx-1,rz],[rx,rz+1],[rx,rz-1]])for(let r=0;r<4;r++)reliefCache.delete(r+'|'+k);
+ $('progress').textContent='Обзор '+m.done+' / '+m.total+(m.errors?' · пропущено '+m.errors:'');
+ if(worldMode&&m.done===m.total)fitWorld();else schedule()
+ };
+ const fallback=()=>scan(f,accept,focusXY,()=>epoch!==run).catch(()=>{$('progress').textContent='Обзор недоступен'});
+ try{
+ let script="const dec=new TextDecoder();const colors="+JSON.stringify(colors.map(([re,c])=>[re.source,c]))+".map(([p,c])=>[new RegExp(p),c]);\n"+[unpack,index,nbt,sample,scan].map(fn=>fn.toString()).join('\n')+
+ "\nlet focus;onmessage=e=>{focus=e.data.focus;if(e.data.file)scan(e.data.file,m=>postMessage(m,m.layers?[m.tile.buffer,m.layers.buffer]:[m.tile.buffer]),()=>focus,()=>false).catch(e=>postMessage({failed:true}))}";
+ let url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url);
+ const fail=()=>{if(run===epoch&&worker){worker.terminate();worker=null;fallback()}};
+ worker.onmessage=e=>e.data.failed?fail():accept(e.data);worker.onerror=fail;
+ worker.postMessage({file:f,focus:focusXY()})
+ }catch{fallback()}
+}
+function fitWorld(){
+ if(!source)return;
+ let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
+ for(let k of source.keys()){
+ let [a,b]=k.split(',').map(Number),t=atlas.get(k);
+ if(!t){x0=Math.min(x0,a*512);x1=Math.max(x1,a*512+512);z0=Math.min(z0,b*512);z1=Math.max(z1,b*512+512);continue}
+ for(let i=0;i<t.length;i+=2)if(t[i]){
+ let x=a*512+(i/2%128)*4,z=b*512+(i>>8)*4;
+ x0=Math.min(x0,x);x1=Math.max(x1,x+4);z0=Math.min(z0,z);z1=Math.max(z1,z+4)
+ }}
+ if(!isFinite(x0))return;
+ const span=Math.max(128,x1-x0+z1-z0);
+ const vertical=4*span+2250;
+ worldZoom=Math.max(.00000001,Math.min(.098,innerWidth*.92/(8*span),Math.max(50,innerHeight-$('bar').offsetHeight-$('tools').offsetHeight-50)/vertical));
+ zoom=worldZoom;worldMode=true;dx=dy=0;
+ let [u,vv]=project((x0+x1)/2,(z0+z1)/2);
+ dx=innerWidth/2-u;dy=center()-vv;draw()
+}
+// One column per four blocks. Pixel scale is 1/16 of the close view.
+const reliefCache=new Map();
+function relief(key,t){
+ const id=rot+'|'+key;
+ if(reliefCache.has(id))return reliefCache.get(id);
+ if(reliefCache.size>=Math.max(48,Math.min(180,source?.size||0)))reliefCache.delete(reliefCache.keys().next().value);
+ const layers=strata.get(key),[rx,rz]=key.split(',').map(Number);
+ const a=document.createElement('canvas');a.width=512;a.height=460;
+ let c=a.getContext('2d'),im=c.createImageData(512,460),out=new Uint32Array(im.data.buffer);
+ function idx(x,z){return [z*128+x,(127-x)*128+z,(127-z)*128+127-x,x*128+127-z][rot]*2}
+ function rgb(col,k){
+ let r=Math.min(255,Math.round((col>>16)*k)),g=Math.min(255,Math.round(((col>>8)&255)*k)),b=Math.min(255,Math.round((col&255)*k));
+ return 0xff000000|(b<<16)|(g<<8)|r
+ }
+ for(let z=0;z<128;z++)for(let x=0;x<128;x++){
+ let j=idx(x,z),col=t[j],y=t[j+1];if(!col)continue;
+ let row=192+x+z-Math.floor(y/2),p=row*512+256+2*(x-z);
+ let left=z<127?idx(x,z+1):-1,right=x<127?idx(x+1,z):-1;
+ let k=sun&&j>=258&&t[j-258]?1+Math.max(-.34,Math.min(.19,.046*(y-t[j-257]))):1;
+ if(sun&&j>=774&&t[j-773]>y+9)k*=.79;
+ if(col===0x409cc9)k*=.88+.08*Math.sin((j>>1)%128*.55+(j>>8)*.8);
+ 
+ let top=rgb(col,k),l=rgb(col,.76),r=rgb(col,.60);
+ out[p-1]=out[p]=top;out[p+510]=out[p+511]=out[p+512]=out[p+513]=top;
+ for(let side of [0,1]){
+ let next=side?right:left,other=t;
+ if(next<0){
+ const [nx,nz]=rotXZ(side?1:0,side?0:1,(4-rot)%4);
+ other=atlas.get([rx+nx,rz+nz].join());
+ next=idx(side?0:x,side?z:0)
+ }
+ const edge=!other?.[next],d=edge?(layers?Math.floor(y/2):Math.min(8,Math.floor(y/2))):Math.max(0,Math.floor(y/2)-Math.floor(other[next+1]/2));
+ const stone=side?0xff39383e:0xff48484e;
+ for(let b=0;b<d;b++){
+ let q=p+(2+b)*512+(side?1:-2),color=side?r:l;
+ if(edge&&b>=2){
+ const value=layers?.[(j>>1)*48+Math.max(0,Math.floor((y-b*2-1)/8))];
+ color=!layers?stone:!value?0xff221c1a:rgb(((value&224)+12)*65536+((value&28)*8+12)*256+((value&3)*64+28),(side?.60:.78)*(1-.22*b/d))
+ }
+ out[q]=out[q+(side?-1:1)]=color
+ }
+ }
+ }
+ c.putImageData(im,0,0);
+ if(source?.size>48){
+ const small=document.createElement('canvas');small.width=256;small.height=230;
+ small.getContext('2d').drawImage(a,0,0,256,230);
+ if(reliefCache.size<180)reliefCache.set(id,small);return small
+ }
+ reliefCache.set(id,a);return a
+}
+
+function backdrop(){
+ const far=zoom<.105,step=32*zoom;
+ if(!source||cut&&!far)return;
+ const [a,b]=rotXZ(1,0),[c,d]=rotXZ(0,1);
+ ctx.save();ctx.imageSmoothingEnabled=zoom<.037;
+ const visible=[];
+ for(let key of source.keys()){
+ let [x,z]=key.split(',').map(Number),[u,w]=project(x*512,z*512);
+ if(u< -8192*zoom||u>innerWidth+8192*zoom||w< -7400*zoom||w>innerHeight+7400*zoom)continue;
+ if(atlas.has(key)){
+ let [cx,cy]=project(x*512+256,z*512+256);
+ visible.push([cy,cx,key]);continue
+ }
+ ctx.save();ctx.transform((a-b)*step,(a+b)*step/2,(c-d)*step,(c+d)*step/2,u,w);
+ const t=atlas.get(key);
+ if(!t&&far){ctx.fillStyle='#40596a55';ctx.fillRect(0,0,128,128);ctx.strokeStyle='#7aa6ba60';ctx.lineWidth=.6;ctx.strokeRect(0,0,128,128)}
+ ctx.restore()
+ }
+ visible.sort((a,b)=>a[0]-b[0]);
+ for(let [cy,cx,key] of visible){
+ const factor=zoom*16;
+ ctx.drawImage(relief(key,atlas.get(key)),cx-256*factor,cy-(320-plane/2)*factor,512*factor,460*factor)
+ }
+ ctx.restore()
+}
+function later(){
+ clearTimeout(pending);worldMode=false;
+ if(!source)return;
+ pending=setTimeout(async()=>{
+ if(pts.size||busy){later();return}
+ let [x,z]=focusXY();worker?.postMessage({focus:[x,z]});
+ if(zoom<.105||cut||Math.max(Math.abs(x-ox),Math.abs(z-oz))<N*.22)return;
+ let a=Math.round(x/16)*16,b=Math.round(z/16)*16;
+ if(Math.max(Math.abs(a),Math.abs(b))>3e7)return;
+ auto=true;await show(null,true,[a,b]);auto=false
+ },180)
+}
+
+function center(){return (innerHeight+$('bar').offsetHeight-$('tools').offsetHeight)/2}
+function draw(){
+ $('aim').hidden=!source;$('aim').style.top=center()+'px';
+ let r=Math.min(devicePixelRatio,2),w=Math.round(innerWidth*r),h=Math.round(innerHeight*r);
+ if(v.width!==w||v.height!==h){v.width=w;v.height=h}
+ ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);ctx.imageSmoothingEnabled=zoom<1;ctx.imageSmoothingQuality='medium';
+ backdrop();
+ if(source&&zoom<.105&&atlas.size&&!cut)return;
+ ctx.drawImage(img,innerWidth/2+dx-img.width*zoom/2,center()+dy-mid*zoom,img.width*zoom,img.height*zoom)
+}
+function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
+function reset(){worldMode=false;dx=dy=0;zoom=Math.max(source&&!cut?.115:.035,Math.min(innerWidth*.95/img.width,(innerHeight-$('bar').offsetHeight-$('tools').offsetHeight-55)/extent));draw()}
+function scale(k,x=innerWidth/2,y=center()){
+ let old=zoom;zoom=Math.max(source&&!cut?Math.min(.008,worldZoom):.035,Math.min(6,zoom*k));dx=(dx-x+innerWidth/2)*zoom/old+x-innerWidth/2;dy=(dy-y+center())*zoom/old+y-center();schedule();later()
+}
+let wheel=0,anim=0;
+function smooth(k,x=innerWidth/2,y=center()){
+ wheel+=Math.log(k);cancelAnimationFrame(anim);
+ function tick(){let t=Math.abs(wheel)<.015?wheel:wheel*.32;wheel-=t;scale(Math.exp(t),x,y);if(wheel)anim=requestAnimationFrame(tick)}
+ anim=requestAnimationFrame(tick)
+}
+v.onwheel=e=>{e.preventDefault();smooth(Math.exp(-Math.max(-150,Math.min(150,e.deltaY*(e.deltaMode?20:1)))*.003),e.clientX,e.clientY)};
+let pts=new Map();
+v.onpointerdown=e=>{v.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)};
+v.onlostpointercapture=v.onpointercancel=v.onpointerup=e=>{if(pts.delete(e.pointerId))later()};
+v.onpointermove=e=>{
+ let p=pts.get(e.pointerId);if(!p)return;pts.set(e.pointerId,e);
+ let q=[...pts.values()].find(a=>a!==e);
+ if(q){let dist=a=>Math.hypot(a.clientX-q.clientX,a.clientY-q.clientY);scale(dist(e)/Math.max(1,dist(p)),(p.clientX+q.clientX)/2,(p.clientY+q.clientY)/2)}
+ dx+=(e.clientX-p.clientX)/(q?2:1);dy+=(e.clientY-p.clientY)/(q?2:1);schedule()
+};
+window.onresize=schedule;$('reset').onclick=reset;$('plus').onclick=()=>smooth(1.55);$('minus').onclick=()=>smooth(1/1.55);
+for(let id of ['left','right'])$(id).onclick=()=>{let [x,z]=focusXY();rot=(rot+(id==='left'?3:1))%4;dx=dy=0;let [u,w]=project(x,z);dx=innerWidth/2-u;dy=center()-w;render()};
+$('cut').onclick=()=>{cut=!cut;$('cut').setAttribute('aria-pressed',cut);render();reset()};
+$('sun').onclick=()=>{sun=!sun;reliefCache.clear();$('sun').setAttribute('aria-pressed',sun);render()};
+$('png').onclick=()=>{let a=document.createElement('a');a.download='Zexora.png';a.href=v.toDataURL();a.click()};
+function lock(val){
+ busy=val;for(let id of ['go','file','pack','size','left','right','cut','sun','world'])$(id).disabled=val||id==='world'&&!source
+}
+function demo(){
+ for(let x=0;x<N;x++)for(let z=0;z<N;z++){
+ const y=Math.floor(65+6*Math.cos(x/12)+4*Math.sin(z/11));
+ for(let j=44;j<=y;j++)put(x,j,z,block(j===y?(y<64?'sand':'grass_block'):j>y-4?'dirt':'stone'));
+ for(let j=y+1;j<=63;j++)put(x,j,z,water);
+ if(y>64&&(x*133+z*217+x*z)%97===0){
+ for(let h=1;h<=7;h++)put(x,y+h,z,block('spruce_log'));
+ for(let h=4;h<=10;h++)for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if(a*a+b*b<((11-h)*.4+.5)**2)put(x+a,y+h,z,block('spruce_leaves'))
+ }}
+}
+async function show(f=null,keep=false,target=null){
+ if(busy)return;lock(true);if(!target)clearTimeout(pending);
+ const msg=$('msg'),prev={data,heights,N,source,ox,oz};
+ try{
+ let x=Math.floor(+$('x').value),z=Math.floor(+$('z').value);
+ if(target)[x,z]=target;
+ if(!(Math.abs(x)<=3e7&&Math.abs(z)<=3e7))throw Error('Проверь координаты');
+ msg.textContent='Загрузка…';await new Promise(r=>setTimeout(r,20));
+ if(f){
+ source=await index(f);regionCache.clear();decoded.clear();
+ if(!source.has([x>>9,z>>9].join())||source.size===1&&/\.mca$/i.test(f.name)){
+ let key=source.keys().next().value,[a,b]=key.split(',').map(Number);
+ let bytes=await source.get(key)();regionCache.set(key,bytes);
+ let best=Infinity;
+ for(let i=0;i<1024;i++){
+ if(!(bytes[i*4]||bytes[i*4+1]||bytes[i*4+2]))continue;
+ let u=a*512+(i%32)*16+8,w=b*512+(i>>5)*16+8;
+ if(u*u+w*w<best){best=u*u+w*w;x=u;z=w}
+ }}
+ }
+ init(+$('size').value);
+ let info='Демо · Выбери ZIP мира Java. Файл остаётся на устройстве.';
+ if(source){
+ const {ok,bad,issue}=await load(source,x,z,(a,b,c,d)=>put(a-x+N/2,b,c-z+N/2,d));
+ if(!ok&&!f)throw Error(issue||'Нет чанков. Оставил предыдущий участок.');
+ info=ok?N+' × '+N+' · Чанков '+ok+' · Ошибок '+bad+(bad?' · '+issue:''):issue||'Нет чанков. Введи X и Z дома.';
+ $('x').value=x;$('z').value=z
+ }else demo();
+ if(files.size)await textures();
+ msg.textContent=info;
+ if(target){
+ let [a,b]=rotXZ(x-ox,z-oz);dx+=(a-b)*8*zoom;dy+=(a+b)*4*zoom
+ }
+ ox=x;oz=z;
+ if(f){cut=false;$('cut').setAttribute('aria-pressed',false);startAtlas(f)}
+ render();if(!keep)reset();else draw()
+ }catch(e){
+ data=prev.data;heights=prev.heights;N=prev.N;source=prev.source;ox=prev.ox;oz=prev.oz;
+ regionCache.clear();decoded.clear();$('size').value=N;msg.textContent=e.message
+ }finally{lock(false)}
+}
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)show(f)};
+$('go').onclick=()=>source?show():$('file').click();
+$('size').onchange=()=>show();
+$('pack').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;e.target.value='';lock(true);
+ try{$('note').textContent='Подбираю текстуры…';files=await index(f,true);packs.clear();await textures();render()}
+ catch(err){$('note').textContent=err.message}finally{lock(false)}
+};
+$('world').onclick=()=>{clearTimeout(pending);cut=false;$('cut').setAttribute('aria-pressed','false');render();fitWorld()};
+if(typeof location!=='undefined'){
+ const params=new URLSearchParams(location.hash.slice(1));
+ for(let k of ['x','z'])if(params.has(k)&&Number.isFinite(+params.get(k)))$(k).value=Math.floor(+params.get(k))
+}
+init(+$('size').value);demo();render();reset()
+</script></html>
