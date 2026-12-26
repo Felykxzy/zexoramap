@@ -343,6 +343,39 @@ export async function tick(env, time) {
   if (new Date(time).getUTCMinutes() % 5 === 0) { await mirror(env); await prune(env); }
 }
 
+async function plansApi(env, req, url, reply) {
+  if (!(await isAdmin(env, req))) return reply({error:'login'},401);
+  const d = await db(env);
+  await d.prepare('CREATE TABLE IF NOT EXISTS plans (id TEXT PRIMARY KEY, data TEXT NOT NULL, rev INTEGER NOT NULL)').run();
+  const list = async () => (await d.prepare('SELECT * FROM plans ORDER BY rowid').all()).results.map(row=>({...JSON.parse(row.data),id:row.id,rev:row.rev}));
+  if (req.method === 'GET') return reply({plans:await list()});
+  if (!['POST','PUT','DELETE'].includes(req.method)) return reply({},405);
+  const text = await req.text();
+  if (text.length>8192) return reply({},413);
+  let b;
+  try { b=JSON.parse(text); } catch { return reply({},400); }
+  const id=req.method==='POST'?crypto.randomUUID():b?.id;
+  if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id)) return reply({},400);
+  if(req.method!=='POST' && !Number.isSafeInteger(b.rev)) return reply({},400);
+  let result;
+  if(req.method==='DELETE') {
+    result=await d.prepare('DELETE FROM plans WHERE id=?1 AND rev=?2').bind(id,b.rev).run();
+  } else {
+    const {world,kind,points,note,color}=b??{};
+    if(!WORLD.test(world)||typeof world!=='string'||!['pin','arrow','route','area'].includes(kind)||
+       typeof note!=='string'||note.length>400||typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color)||
+       !Array.isArray(points)||points.length>80||points.length<(kind==='pin'?1:kind==='area'?3:2)||
+       (kind==='pin'&&points.length!==1)||(kind==='arrow'&&points.length!==2)||
+       !points.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isInteger(v)&&num(v)!==undefined))) return reply({},400);
+    const data=JSON.stringify({world,kind,points,note,color});
+    result=req.method==='POST'
+      ?await d.prepare('INSERT INTO plans(id,data,rev) SELECT ?1,?2,1 WHERE (SELECT count(*) FROM plans)<150').bind(id,data).run()
+      :await d.prepare('UPDATE plans SET data=?1,rev=rev+1 WHERE id=?2 AND rev=?3').bind(data,id,b.rev).run();
+  }
+  if(!(result.meta?.changes??result.changes)) return reply({},req.method==='POST'?409:412);
+  return reply({plans:await list()});
+}
+
 export default {
   async fetch(req, env, ctx) {
     const headers = {
@@ -353,6 +386,9 @@ export default {
     try {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
       const url = new URL(req.url);
+      if (env.PRIVATE_MAP === 'true' && url.pathname !== '/api/login' && !(await isAdmin(env, req))) return reply({error:'login'},401);
+      if (url.pathname === '/api/session') return reply({},await isAdmin(env,req)?200:401);
+      if (url.pathname === '/api/plans') return await plansApi(env, req, url, reply);
       if (!(await allowed(env, req))) return reply({ error: 'unauthorized' }, 401);
       if (url.pathname === '/api/login' || /^\/api\/marks(\/[0-9a-f-]{36})?$/.test(url.pathname)) return await marksApi(env, req, url.pathname, reply);
       if (/^\/api\/history(\/(status|config))?$/.test(url.pathname)) return await historyApi(env, req, url, reply);
@@ -371,7 +407,7 @@ export default {
         const res = await tile(env, url.pathname, /^[a-z0-9.-]{0,40}$/i.test(v) ? v : '');
         if (res.body) {
           const etag = `"${hex(await crypto.subtle.digest('SHA-1', res.body))}"`;
-          const h = { ...headers, 'Content-Type': 'image/png', ETag: etag, 'Cache-Control': 'private, no-cache', Vary: 'Origin, X-View-Key' };
+          const h = { ...headers, 'Content-Type': 'image/png', ETag: etag, 'Cache-Control': 'private, no-cache', Vary: 'Origin, X-View-Key, Authorization' };
           return req.headers.get('If-None-Match') === etag ? new Response(null, { status: 304, headers: h }) : new Response(res.body, { headers: h });
         }
         return new Response(null, { status: res.empty ? 204 : 503, headers });

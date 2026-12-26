@@ -22,7 +22,7 @@ const catName = (k: string) => CATS[k][{ ru: 1, uk: 2, en: 3 }[getLang()]];
 const xyz = (m: { x: number; y?: number | null; z: number }) => `X ${coord(m.x)}  Y ${m.y == null ? '—' : coord(m.y)}  Z ${coord(m.z)}`;
 
 export function setupMarks(c: Ctx) {
-  let marks: Mark[] = parse(store.get('sharedmarks'), []), token = store.get('admin') ?? '';
+  let marks: Mark[] = [], token = store.get('admin') ?? '';
   const off = new Set<string>(parse(store.get('hiddencats'), [] as string[]));
   let els: { m: Mark; e: HTMLElement }[] = [], moving: Mark | null = null;
 
@@ -38,7 +38,7 @@ export function setupMarks(c: Ctx) {
   async function refresh() {
     if (!document.hidden && c.visible()) try {
       const r = await c.request('/api/marks');
-      if (r.ok) { const next = (await r.json()).marks; if (JSON.stringify(next) !== JSON.stringify(marks)) { marks = next; store.set('sharedmarks', JSON.stringify(next)); render(); } }
+      if (r.ok) { const next = (await r.json()).marks; if (JSON.stringify(next) !== JSON.stringify(marks)) { marks = next; render(); } }
     } catch { /* keep the last copy */ }
   }
   async function save(m: Mark) {

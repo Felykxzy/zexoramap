@@ -1,3 +1,4 @@
+import { tactical } from './tactical.ts';
 /** ZexoraMap 4: a sharp flat map of the real server with live players. */
 import './style.css';
 import { toWorld, toScreen, zoomAround, clampPpb, visibleTiles, type View } from '../map/math.ts';
@@ -16,15 +17,48 @@ const lode = $<HTMLDialogElement>('#lode');
 const suspended = () => document.hidden || lode.open;
 let config: Config = {};
 try { config = await (await fetch('./config.json', { cache: 'no-cache' })).json(); } catch { /* reported below */ }
-const source = (config.source ?? '').replace(/\/$/, ''), api = (config.api ?? '').replace(/\/$/, '');
+const api = (config.api ?? '').replace(/\/$/, '');
 setLang(store.get('lang') ?? (navigator.language.startsWith('uk') ? 'uk' : navigator.language.startsWith('en') ? 'en' : 'ru'));
-// The key travels in the #fragment, so it is never sent to GitHub or written to server logs.
-const fromLink = new URLSearchParams(location.hash.slice(1)).get('key');
-if (fromLink) { store.set('key', fromLink); history.replaceState(null, '', location.pathname + location.search); }
-const auth = (): Record<string, string> => (store.get('key') ? { 'X-View-Key': store.get('key')! } : {});
-const request = (path: string, init: RequestInit & { headers?: Record<string, string> } = {}) =>
-  fetch(api + path, { ...init, headers: { ...auth(), ...init.headers }, signal: init.signal ?? AbortSignal.timeout(15000), cache: 'no-store' });
-
+const gate=$<HTMLFormElement>('#gate'), feedback=$('#loginHint');
+const auth=():Record<string,string>=>({Authorization:'Bearer '+(store.get('admin')??'')});
+function lockMap(){
+  for(const k of ['admin','sharedmarks','activity','view4','worlds'])store.set(k,'');
+  location.reload();
+}
+async function unlock(){
+  if(store.get('admin')){
+    try{
+      const r=await fetch(api+'/api/session',{headers:auth(),cache:'no-store',signal:AbortSignal.timeout(10000)});
+      if(r.ok&&(await r.json()))return;
+    }catch{feedback.textContent='Нет связи. Попробуй ещё раз.';}
+  }
+  await new Promise<void>(resolve=>{
+    gate.onsubmit=async e=>{
+      e.preventDefault();
+      const field=$<HTMLInputElement>('#pass'), submit=$<HTMLButtonElement>('#enter');
+      submit.disabled=true;feedback.textContent='Проверяем…';
+      try{
+        const r=await fetch(api+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:field.value}),signal:AbortSignal.timeout(15000)});
+        if(!r.ok){feedback.textContent=r.status===429?'Слишком много попыток. Подожди 15 минут.':r.status===403?'Неверный пароль':'Сервис недоступен';return;}
+        const data=await r.json();
+        if(!data.token)throw Error();
+        store.set('admin',data.token);field.value='';
+        if(store.get('admin')!==data.token){feedback.textContent='Разреши хранение данных сайта';return;}
+        gate.onsubmit=null;resolve();
+      }catch{feedback.textContent='Нет связи. Попробуй ещё раз.';}finally{submit.disabled=false;}
+    };
+  });
+}
+if(api!=='https://zexoramap.stasikyarosh2000.workers.dev')throw Error('Map API configuration unavailable');
+await unlock();
+gate.remove();document.body.classList.remove('locked');
+window.addEventListener('zx-admin',()=>{if(!store.get('admin'))lockMap();});
+window.addEventListener('storage',e=>{if(e.key==='zx.admin'&&!e.newValue)location.reload();});
+const request = async (path:string,init:RequestInit & {headers?:Record<string,string>}={})=>{
+  const res=await fetch(api+path,{...init,headers:{...auth(),...init.headers},signal:init.signal??AbortSignal.timeout(15000),cache:'no-store'});
+  if(res.status===401)lockMap();
+  return res;
+};
 // ---------- settings ----------
 const show = { hearts: true, armor: true, coords: true, height: true, marks: true, names: true, heat: false, routes: false, chunks: false, fps: false, ...parse<Record<string, boolean>>(store.get('show'), {}) };
 
@@ -39,21 +73,9 @@ const redraw = () => { dirty = true; wake(); };
 
 // ---------- tiles ----------
 const touch = matchMedia('(pointer: coarse)').matches;
-function direct(path: string, signal: AbortSignal) {
-  return new Promise<Picture>((done, fail) => {
-    const img = new Image(); img.referrerPolicy = 'no-referrer';
-    img.onload = () => done(img);
-    img.onerror = () => fail(new Error('tile'));
-    signal.addEventListener('abort', () => { img.src = ''; fail(new Error('abort')); });
-    img.src = `${source}${path}?t=${Math.floor(Date.now() / 120000)}`;
-  });
-}
 const loader: Loader = async (path, version, signal) => {
-  if (!api) return direct(path, signal);
-  let r: Response;
-  // The browser may keep a copy and ask only whether it is still the same.
-  try { r = await fetch(api + path + (version ? `?v=${version}` : ''), { headers: auth(), signal, cache: 'no-cache' }); }
-  catch (e) { if (signal.aborted) throw e; return direct(path, signal); }
+  const r=await fetch(api+path+(version?'?v='+encodeURIComponent(version):''),{headers:auth(),signal,cache:'no-cache'});
+  if(r.status===401)lockMap();
   if (r.status === 204) return null;
   if (!r.ok) throw new Error('status ' + r.status);
   return createImageBitmap(await r.blob());
@@ -73,7 +95,7 @@ function zoomBy(factor: number, sx = innerWidth / 2, sy = innerHeight / 2) {
 }
 function setWorld(name: string, recentre = false) {
   if (name === world || !DIMENSIONS[name]) return;
-  world = name; stop(); tiles.leave(`/tiles/${name}/`);
+  world = name; plans.reset(); stop(); tiles.leave(`/tiles/${name}/`);
   fillWorlds();
   const s = current()?.spawn;
   if (recentre) { players.unfollow(); view.x = s ? s.x + .5 : 0; view.z = s ? s.z + .5 : 0; }
@@ -97,6 +119,8 @@ const players = createPlayers({ view, show, world: () => world, go: setWorld, fl
 const marks = setupMarks({ iso: openIso, api, canvas, view, request, visible: () => !lode.open && show.marks, world: () => world, spawn: spawnOf, go: name => { players.unfollow(); setWorld(name); }, fly, redraw, players: () => players.list });
 const activity = createActivity({ view, request, world: () => world, redraw, layers: () => show, admin: () => marks.admin(), login: () => marks.login(), send: (m, p, b) => marks.send(m, p, b) });
 
+const plans=tactical(view,()=>world,request,redraw,fly,()=>{stop();players.unfollow();});
+$('#planToggle').addEventListener('click',()=>sheet(null));
 // ---------- drawing ----------
 let width = 0, height = 0, ratio = 1;
 function resize() {
@@ -140,7 +164,7 @@ function draw() {
     for (let z = Math.ceil(a.z / 16) * 16; z < b.z; z += 16) { const s = sy(z) / ratio + .5 / ratio; g.moveTo(0, s); g.lineTo(width, s); }
     g.stroke();
   }
-  activity.draw(g, width, height);
+  activity.draw(g, width, height); plans.draw(g,width,height);
 }
 
 // ---------- frame loop: runs only while something changes ----------
@@ -258,6 +282,7 @@ function renderMenu() {
   const lang = el('select', { onchange: () => { setLang(lang.value); store.set('lang', lang.value); translate(); } }, ...LANGS.map(v => el('option', { value: v, textContent: { ru: 'Русский', uk: 'Українська', en: 'English' }[v] })));
   lang.value = getLang();
   menu.replaceChildren(
+    el('button',{className:'row',textContent:'Выйти из карты',onclick:lockMap}),
     el('h4', { textContent: tr('Игроки', 'Гравці', 'Players') }),
     toggle('hearts', tr('Сердечки игроков', 'Серця гравців', 'Player hearts')), toggle('armor', tr('Броня', 'Броня', 'Armor')),
     toggle('coords', tr('Координаты', 'Координати', 'Coordinates')), toggle('height', tr('Высота игроков', 'Висота гравців', 'Player height')),
