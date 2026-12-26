@@ -1,13 +1,15 @@
-<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 1.1</title>
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 1.2</title>
 <style>
 html{color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;color:#f5f4ff;background:radial-gradient(ellipse at center,#283448,#0b101c);font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#121828ed;border:1px solid #ffffff24;padding:11px;border-radius:19px;width:max-content;max-width:96vw;box-shadow:0 7px 30px #0004}header{top:12px}footer{bottom:12px}b{letter-spacing:2px;margin:0 9px}em{color:#80e8c4;font-style:normal}button,input,label{font:inherit;color:inherit;background:#283349;border:0;border-radius:10px;padding:10px;cursor:pointer}input{width:88px;cursor:text}label,#go{background:#89f2cd;color:#10291f;font-weight:650}button:hover,label:hover{filter:brightness(1.2)}small{display:block;flex-basis:100%;text-align:center;color:#c6cfe4;max-width:630px}button:disabled{opacity:.5}
 select{font:inherit;color:white;background:#283349;border:0;padding:10px;border-radius:10px}button[aria-pressed=true]{color:#98ffde;background:#194441}#packLabel{color:#b8eedf;background:#234142}button,input,label,select{touch-action:manipulation}#note{font-size:12px;color:#96dec8}#msg{overflow-wrap:anywhere}header,footer{max-width:calc(100vw - 16px)}@media(max-width:670px){body{font-size:13px}header,footer{gap:5px;padding:7px}button,input,label,select{padding:9px 7px}input{width:66px}b{margin:0 3px}header{top:5px}footer{bottom:5px}}
-#aim{position:fixed;left:50%;top:50%;pointer-events:none;width:10px;height:10px;border:1.5px solid white;box-shadow:0 0 0 1px #0009;border-radius:50%;transform:translate(-50%,-50%);opacity:.8}#progress{color:#82dfc3}#progress:empty{display:none}#bar,#tools{backdrop-filter:blur(15px);gap:6px}#tools{max-width:96vw}#world{color:#87efcb;border:1px solid #539e8a}#bar small{flex-basis:100%}#bar{max-width:min(790px,96vw)}#bar input{width:78px}#bar input[type=file]{display:none}#note{font-size:11px}#aim{background:#0003}body{overflow:hidden}canvas:active{cursor:grabbing}button:focus-visible{outline:2px solid #87efcb}@media(max-width:580px){#bar{width:96vw}#bar small{font-size:11px}#bar input{width:68px}#tools{gap:4px}#tools button{font-size:12px;padding:8px 6px}#bar,#tools{border-radius:13px}}@media(max-width:540px){#bar{box-sizing:border-box;display:grid;grid-template-columns:auto auto auto auto;max-width:calc(100vw - 14px)}#bar b{grid-column:span 2;text-align:center}#bar small{grid-column:1/-1}#bar input{width:100%;min-width:0}#bar label{text-align:center}#bar .coord{display:flex;align-items:center;gap:4px}#bar .coord input{width:58px}#bar label,#bar button,#bar select{padding:7px 4px}}@media(max-width:365px){#bar{font-size:11px}#bar .coord input{width:43px}}@media(max-height:500px){#note{display:none}#bar,#tools{padding:4px;gap:3px}#bar small{font-size:10px}button,input,label,select{padding:5px 7px}}
+#aim{position:fixed;left:50%;top:50%;pointer-events:none;width:10px;height:10px;border:1.5px solid white;box-shadow:0 0 0 1px #0009;border-radius:50%;transform:translate(-50%,-50%);opacity:.8}#progress{color:#82dfc3}#progress:empty,#tileState:empty{display:none}#tileState{color:#96eac8}#bar,#tools{backdrop-filter:blur(15px);gap:6px}#tools{max-width:96vw}#world{color:#87efcb;border:1px solid #539e8a}#bar small{flex-basis:100%}#bar{max-width:min(790px,96vw)}#bar input{width:78px}#bar input[type=file]{display:none}#note{font-size:11px}#aim{background:#0003}body{overflow:hidden}canvas:active{cursor:grabbing}button:focus-visible{outline:2px solid #87efcb}@media(max-width:580px){#bar{width:96vw}#bar small{font-size:11px}#bar input{width:68px}#tools{gap:4px}#tools button{font-size:12px;padding:8px 6px}#bar,#tools{border-radius:13px}}@media(max-width:540px){#bar{box-sizing:border-box;display:grid;grid-template-columns:auto auto auto auto;max-width:calc(100vw - 14px)}#bar b{grid-column:span 2;text-align:center}#bar small{grid-column:1/-1}#bar input{width:100%;min-width:0}#bar label{text-align:center}#bar .coord{display:flex;align-items:center;gap:4px}#bar .coord input{width:58px}#bar label,#bar button,#bar select{padding:7px 4px}}@media(max-width:365px){#bar{font-size:11px}#bar .coord input{width:43px}}@media(max-height:500px){#note{display:none}#bar,#tools{padding:4px;gap:3px}#bar small{font-size:10px}button,input,label,select{padding:5px 7px}}
+#layers12{grid-column:1/-1;flex-basis:100%;text-align:center}#layers12 button,#layers12 select{font-size:13px;padding:7px 9px;margin:2px}.row12{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:5px;font-size:12px;color:#99efdb}#bar #level12{flex:1;width:auto;max-width:310px;min-width:60px;accent-color:#89f2cd;padding:0}#bar #number12{width:62px;padding:5px}#bar #refresh12{display:none}#bar:has(#layers12:not([hidden])) #note{display:none}#bar:has(#layers12:not([hidden])){max-height:42dvh;overflow:auto}#bar{overscroll-behavior:contain}#bar small:empty{display:none}
+@media(max-width:680px){#layers12 button,#layers12 select{font-size:11px;padding:6px;margin:1px}#bar:has(#layers12:not([hidden])) #msg{font-size:10px}#legend12{max-width:110px}}
 </style>
 <canvas id="view"></canvas><div hidden id=aim></div>
-<header id=bar><b>ZEXORA <em>ISO 1.1</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size title="Размер 3D и среза. Изометрия охватывает весь мир"><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=note>ISO • Весь мир  /  3D • 96 или 192 блока  /  Текстуры • JAR или ZIP</small></header>
-<footer id=tools><button id=left>↶ 90°</button><button id=minus>−</button><button id=reset>По центру</button><button id=plus>+</button><button id=right>↷ 90°</button><button id=openVolume>3D · Пещеры</button><button id=cut aria-pressed="false">Разрез</button><button id=sun aria-pressed="true">Тени</button><button id=world disabled>Весь мир</button><button id=png>PNG ↓</button></footer>
+<header id=bar><b>ZEXORA <em>ISO 1.2</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size title="Размер 3D и среза. Изометрия охватывает весь мир"><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><div id="layers12" hidden><select id="dim12" aria-label="Измерение"><option value="overworld">Обычный мир</option><option value="the_nether">Незер</option><option value="the_end">Энд</option></select><button id="top12">Сверху</button><button id="slice12">Срез</button><button id="caves12">Пещеры</button><button id="ore12" aria-pressed="false">Руды</button><button id="update12">Обновить ZIP</button><input type="file" id="refresh12" accept=".zip,.mca"><div class="row12"><span>Y</span><input type="range" min="-64" max="319" value="32" id="level12" aria-label="Высота среза"><input id="number12" type="number" min="-64" max="319" value="32" aria-label="Высота Y"><span id="legend12"></span></div></div><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=tileState></small><small id=note>ISO • Весь мир  /  3D • 96 или 192 блока  /  Текстуры • JAR или ZIP</small></header>
+<footer id=tools><button id=left>↶ 90°</button><button id=minus>−</button><button id=reset>По центру</button><button id=plus>+</button><button id=right>↷ 90°</button><button id=openVolume>3D участка</button><button id=cut aria-pressed="false">Срез участка</button><button id=sun aria-pressed="true">Тени</button><button id=world disabled>Весь мир</button><button id=png>PNG ↓</button></footer>
 <style>
 #volume{margin:0;padding:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:#0c1420;color:#eef4ff;border:0}
 #volume[open]{display:flex;flex-direction:column}
@@ -40,13 +42,17 @@ async function unpack(bytes,fmt,limit){
  for(;;){let {done,value}=await reader.read();if(done)break;if((size+=value.length)>limit){reader.cancel();throw Error('Превышен лимит распаковки')}parts.push(value)}
  return new Uint8Array(await new Blob(parts).arrayBuffer())
 }
-async function index(f,pack=false){
+async function index(f,pack=false,dim='overworld'){
  let regions=new Map(),slice=async(p,n)=>new DataView(await f.slice(p,p+n).arrayBuffer());
  let modern=new Map(),nested=false;
  function add(name,read){
  name=name.replaceAll('\\','/').replace(/\/+/g,'/');
  if(pack){let m=name.match(/(?:^|\/)assets\/minecraft\/textures\/block\/([a-z0-9_]+)\.png$/i);if(m)regions.set(m[1],read);return}
  if(/\.zip$/i.test(name))nested=true;
+ if(dim!=='overworld'){
+ const path=dim==='the_nether'?/(?:^|\/)(?:DIM-1|[^/]+_nether|dimensions\/minecraft\/the_nether)\/(?:DIM-1\/)?region\/r\.(-?\d+)\.(-?\d+)\.mca$/i:/(?:^|\/)(?:DIM1|[^/]+_the_end|dimensions\/minecraft\/the_end)\/(?:DIM1\/)?region\/r\.(-?\d+)\.(-?\d+)\.mca$/i;
+ const m=name.match(path);if(m)modern.set([+m[1],+m[2]].join(),read);return
+ }
  const isMain=/(?:^|\/)dimensions\/minecraft\/overworld\/region\//i.test(name);
  if(!isMain&&/(^|\/)(DIM-?1|dimensions|the_nether|the_end|[^/]+_(nether|the_end))\//i.test(name))return;
  const m=name.match(/(?:^|(?:^|\/)region\/)r\.(-?\d+)\.(-?\d+)\.mca$/i);
@@ -134,7 +140,8 @@ async function load(regions,x,z,put){
  return {ok,bad,issue}
 }
 // Keep the surface layers of one region while assembling the four views.
-function surfaceBuilder(){
+function surfaceBuilder(mode='surface',yLimit=319){
+ const cap=mode==='surface'?383:yLimit+64,caves=mode==='caves';
  const columns=new Map(),palette=['air'],lookup=new Map(),kind=[1];
  function identify(v){
  const name=(typeof v==='string'?v:v.id??v.Name??v.name??v['']??'air').replace(/^minecraft:/,'');
@@ -175,17 +182,19 @@ function surfaceBuilder(){
  const D=48;
  function add(root,j){
  const top=new Int16Array(256).fill(-1),blocks=new Uint16Array(256*D);
- let stop=384;
+ const roof=new Int16Array(256).fill(-1);let stop=384;
  for(const s of [...root.sections].sort((a,b)=>b.Y-a.Y)){
  const a=s.block_states,y0=s.Y*16+64;
  if(y0<0||y0>=384||!a?.palette?.length)continue;
+ if(!caves&&y0>cap)continue;
+ if(caves&&y0+15<cap-23-D)break;
  if(y0+15<stop-D&&stop!==384)break;
  const pal=a.palette.map(identify);
  if(pal.length===1&&!pal[0])continue;
  const bits=Math.max(4,Math.ceil(Math.log2(pal.length))),per=Math.floor(64/bits),mask=(1<<bits)-1;
  for(let i=4095;i>=0;i--){
  const p=i&255,y=y0+(i>>8);
- if(top[p]>=y+D)continue;
+ if(top[p]>=y+D||(!caves&&y>cap))continue;
  let id=pal[0];
  if(pal.length>1){
  const w=Math.floor(i/per)*8,k=i%per*bits;
@@ -194,6 +203,11 @@ function surfaceBuilder(){
  id=pal[n&mask]
  }
  if(!id)continue;
+ if(caves&&top[p]<0){
+ if(kind[id]===1)continue;
+ const r=roof[p];roof[p]=y;
+ if(y>cap||y<cap-23||r<0||r-y<3)continue
+ }
  if(top[p]<0)top[p]=y;
  blocks[p*D+top[p]-y]=id
  }
@@ -212,8 +226,8 @@ function surfaceBuilder(){
  const h=c.top[p];if(h<0)continue;
  const x=p%16,z=p>>4;
  const adj=[x===15?nbs[0]:c,z===15?nbs[1]:c,x?c:nbs[2],z?c:nbs[3]],pos=[x===15?p-15:p+1,z===15?p-240:p+16,x?p-1:p+15,z?p-16:p+240];
- let depth=12;
- for(let f=0;f<4;f++)if(adj[f]&&adj[f].top[pos[f]]>=0)depth=Math.max(depth,h-adj[f].top[pos[f]]+2);
+ let depth=caves?2:12;
+ for(let f=0;f<4;f++)if(!caves&&adj[f]&&adj[f].top[pos[f]]>=0)depth=Math.max(depth,h-adj[f].top[pos[f]]+2);
  for(let d=Math.min(h,D-1,depth);d>=0;d--){
  const id=c.blocks[p*D+d];if(!id)continue;
  const y=h-d,above=d?c.blocks[p*D+d-1]:0;
@@ -277,33 +291,95 @@ function sample(root,tile,cx,cz){
  if(!remaining)return
  }
 }
-async function scan(f,emit,focus,stopped){
- const map=await index(f),queue=[...map.keys()];let done=0,errors=0;
+function around12(input){
+ const set=new Set(input);
+ for(const j of input){
+ if(j%32)set.add(j-1);if(j%32<31)set.add(j+1);
+ if(j>=32)set.add(j-32);if(j<992)set.add(j+32)
+ }
+ return set
+}
+function raw12(bytes,j){
+ if(!bytes)return null;
+ const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.length),p=(d.getUint32(j*4)>>>8)*4096;
+ if(!p)return null;
+ const len=d.getUint32(p);
+ if(p<8192||len<1||p+4+len>bytes.length)throw Error('Повреждён сектор');
+ return bytes.subarray(p+4,p+4+len)
+}
+function equal12(a,b){
+ if(!a||!b)return a===b;
+ if(a.length!==b.length)return false;
+ for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;
+ return true
+}
+async function scan(f,emit,focus,stopped,options={},cache=new Map()){
+ const {dim='overworld',mode='surface',y=319,previous}=options;
+ const map=await index(f,false,dim),prior=previous?await index(previous,false,dim):null;
+ const queue=[...map.keys()];let done=0,errors=0,read=0,updated=0,unchanged=0;
+ const limit=options.budget||48000000;
+ async function parse(raw){
+ const mode=raw[0];
+ if(![1,2,3].includes(mode))throw Error('Код '+mode);
+ const root=nbt(mode===3?raw.subarray(1):await unpack(raw.subarray(1),mode===1?'gzip':'deflate',8000000));
+ let size=500;
+ const sections=root.sections.map(s=>{
+ const save=a=>{
+ if(!a?.palette?.length)return null;
+ size+=128+a.palette.length*40+(a.data?.byteLength||0);
+ const palette=a.palette.map(v=>typeof v==='string'?v:v.id??v.Name??v.name??v['']??'air');
+ return {palette,data:a.data?new DataView(new Uint8Array(a.data.buffer,a.data.byteOffset,a.data.byteLength).slice().buffer):null}
+ };
+ return {Y:s.Y,block_states:save(s.block_states),biomes:save(s.biomes)}
+ });
+ return {sections,size}
+ }
  while(queue.length&&!stopped()){
- let [x,z]=focus(),best=Infinity,pos=0;
+ const [x,z]=focus();let best=Infinity,pos=0;
  for(let i=0;i<queue.length;i++){
- let [a,b]=queue[i].split(',').map(Number),dist=(a*512+256-x)**2+(b*512+256-z)**2;
+ const [a,b]=queue[i].split(',').map(Number),dist=(a*512+256-x)**2+(b*512+256-z)**2;
  if(dist<best){best=dist;pos=i}
  }
- const builder=surfaceBuilder(),key=queue.splice(pos,1)[0],tile=new Uint32Array(2*(map.size<=64?512:map.size<=256?256:128)**2);
+ const key=queue.splice(pos,1)[0],builder=surfaceBuilder(mode,y),before=errors;
+ let dirty=null,mesh=null;
  try{
- const b=await map.get(key)(),d=new DataView(b.buffer,b.byteOffset,b.length);
+ const cached=previous?undefined:cache.get(key);
+ const b=cached?null:await map.get(key)(),old=prior?.has(key)?await prior.get(key)():null;
+ if(stopped())return;
+ if(old){
+ const delta=new Set();
+ for(let j=0;j<1024;j++)if(!equal12(raw12(b,j),raw12(old,j)))delta.add(j);
+ updated+=delta.size;dirty=around12(delta)
+ }
+ const todo=dirty?around12(dirty):null;
+ const loaded=new Map();let size=0;
  for(let j=0;j<1024;j++){
  if(stopped())return;
- let p=(d.getUint32(j*4)>>>8)*4096;if(!p)continue;
+ if(j%64===63)await new Promise(r=>setTimeout(r,0));
+ if(todo&&!todo.has(j))continue;
  try{
- const mode=b[p+4],raw=b.subarray(p+5,p+4+d.getUint32(p));
- if(![1,2,3].includes(mode))throw Error();
- const root=nbt(mode===3?raw:await unpack(raw,mode===1?'gzip':'deflate',8e6));
- sample(root,tile,j%32,j>>5);builder.add(root,j)
- }catch{errors++}
- if(j%64===63)await new Promise(r=>setTimeout(r,0))
+ let root=cached?.get(j);
+ if(!cached){
+ const raw=raw12(b,j);if(!raw)continue;
+ root=await parse(raw);size+=root.size;loaded.set(j,root)
  }
+ if(!root)continue;
+ read++;builder.add(root,j)
  }catch{errors++}
- emit({key,tile,mesh:builder.finish(),done:++done,total:map.size,errors})
+ }
+ if(!cached&&!dirty&&errors===before&&size+(cache.bytes||0)<limit&&!stopped()){
+ cache.set(key,loaded);cache.bytes=(cache.bytes||0)+size
+ }
+ if(!dirty||dirty.size){
+ mesh=builder.finish();
+ if(dirty)mesh.chunks=mesh.chunks.filter(c=>dirty.has(c.j));
+ else if(previous)updated+=loaded.size
+ }else unchanged++
+ }catch{errors++;dirty=null;mesh={palette:['air'],chunks:[]}}
+ if(stopped())return;
+ emit({key,mesh,dirty:dirty?[...dirty]:null,done:++done,total:map.size,errors,read,updated,unchanged})
  }
 }
-
 const $=id=>document.getElementById(id),v=$('view'),ctx=v.getContext('2d'),img=document.createElement('canvas'),g=img.getContext('2d');
 const regionCache=new Map(),names=['air'],ids=new Map(),packs=new Map(),sprites=new Map();
 let files=new Map(),rot=0,cut=false,sun=true,source,busy=false,ox=0,oz=0,dx=0,dy=0,zoom=1,mid=0,frame=0,extent=0;
@@ -528,6 +604,11 @@ function flora(name,variant,x,y){
 }
 function axis(x,z){return [z*N+x,(N-1-x)*N+z,(N-1-z)*N+N-1-x,x*N+N-1-z][rot]}
 function render(part=null){
+ if(source&&!cut&&!part){
+ crop=null;const h=heights[axis(N/2,N/2)];
+ if(h>=0&&localFresh12){dy+=(plane-h)*8*zoom;plane=h}
+ draw();return
+ }
  const area=N*N,W=part?part.w*2:N*16;
  const target=part?detail:img,context=part?dc:g,faces=part?sharp:shape;
  if(!part)crop=null;
@@ -731,6 +812,10 @@ function worldSheet(r){
  sheetCtx.putImageData(image,0,0);lastSheet={key,l:L,u:U};drawSheet();return true
 }
 
+function oreColor12(n){
+ if(!/(?:_ore|ancient_debris)$/.test(n))return 0;
+ return /diamond/.test(n)?0xfff5ff38:/emerald/.test(n)?0xff6aff37:/redstone/.test(n)?0xff3030ff:/lapis/.test(n)?0xffff8130:/gold/.test(n)?0xff36eaff:/copper/.test(n)?0xff508cff:/coal/.test(n)?0xff352d27:/ancient/.test(n)?0xffd755ff:0xffc8d8ff
+}
 function drawLandscape(context,W,B,L,U,unit,lists){
  const s=unit/8;
  const image=context.createImageData(W,B),out=new Uint32Array(image.data.buffer),visible=[];
@@ -743,6 +828,7 @@ function drawLandscape(context,W,B,L,U,unit,lists){
  if(!grids10.has(unit))grids10.set(unit,facets(s));
  const grid=grids10.get(unit),order=path10[rot],right=1<<((4-rot)%4),leftFace=1<<((5-rot)%4);
  const cache=new Map();
+ const ore=ores12?names.map(oreColor12):[];
  const green11=names.map(n=>/grass_block|_leaves$|vine|short_grass|tall_grass|fern/.test(n)&&!/cherry|azalea/.test(n));
  const emissive11=names.map(n=>/lava|lantern|torch|shroomlight|glowstone/.test(n));
  let lighting,column,env,wx,wz;
@@ -779,6 +865,7 @@ function drawLandscape(context,W,B,L,U,unit,lists){
  const x=bx+px[q],y=by+px[q+1];if(x<0||x>=W||y<0||y>=B)continue;
  const pos=y*W+x,col=px[q+2],bg=out[pos];
  let R=(col&255)*red,G=((col>>8)&255)*green,Bc=((col>>16)&255)*blue;
+ if(ore[id]){const o=ore[id];R=R*.28+(o&255)*.72;G=G*.28+(o>>8&255)*.72;Bc=Bc*.28+(o>>16&255)*.72}
  if(alpha<1&&bg){
  R=R*alpha+(bg&255)*(1-alpha);G=G*alpha+((bg>>8)&255)*(1-alpha);Bc=Bc*alpha+((bg>>16)&255)*(1-alpha)
  }
@@ -807,13 +894,63 @@ function drawLandscape(context,W,B,L,U,unit,lists){
  return image
 }
 // Downsample the same textured surfaces for the overview, including resource packs.
-function overviewTile(key,lod){
+let painter12=null,job12=null,syncTiles12=false,tilesPending12=false;
+function paintSource12(){
+ return 'const rotXZ='+rotXZ.toString()+';\n'+[facets,drawLandscape,oreColor12,illuminate,texture11,sprite,flora,pigment,candidates,grain].map(fn=>fn.toString()).join('\n')+
+ `\nconst grids10=new Map(),mips11=new Map(),sprites=new Map(),hd11=new Map(),chunks11=new Map();
+ let rot,sun,ores12,names,plants,glassIds,water,packs,colors,path10,climate11,sea11;
+ onmessage=e=>{
+ const {list,halo,u,v}=e.data;
+ ({rot,sun,ores12,names,plants,glassIds,water,packs,colors,path10,climate11,sea11}=e.data);
+ chunks11.clear();sprites.clear();mips11.clear();
+ for(const c of [...list,...halo])chunks11.set([c.x,c.z].join(),c);
+ const result=drawLandscape({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})},2048,1796,u,v,2,[list]);
+ postMessage(result.data,[result.data.buffer])
+ }`
+}
+function cancelPaint12(){
+ painter12?.terminate();painter12=job12=null
+}
+function fetchTile12(key,lod){
+ const id=rot+'|'+key+'|'+lod;
+ if(reliefCache.has(id)||syncTiles12||typeof Worker==='undefined')return overviewTile(key,lod);
+ tilesPending12=true;
+ if(!job12){
+ try{
+ if(!painter12){
+ const url=URL.createObjectURL(new Blob([paintSource12()],{type:'text/javascript'}));
+ painter12=new Worker(url);URL.revokeObjectURL(url)
+ }
+ const [rx,rz]=key.split(',').map(Number),[a,b]=rotXZ(rx*512+256,rz*512+256);
+ const list=landscape.get(key),halo=[];
+ for(let i=-1;i<=32;i++)for(const [x,z] of [[i,-1],[i,32],[-1,i],[32,i]]){
+ const c=chunks11.get([rx*512+x*16+8,rz*512+z*16+8].join());
+ if(c)halo.push({x:c.x,z:c.z,env:c.env})
+ }
+ const job=job12={id,key,rot};
+ painter12.onmessage=e=>{
+ if(job!==job12)return;
+ job12=null;
+ if(job.rot===rot&&!job.stale)overviewTile(key,lod,e.data);
+ schedule()
+ };
+ painter12.onerror=()=>{syncTiles12=true;cancelPaint12();schedule()};
+ painter12.postMessage({list,halo,u:(a-b)*2-1024,v:a+b-1280,rot,sun,ores12,names,plants,glassIds,water,packs,colors,path10,climate11,sea11})
+ }catch{syncTiles12=true;cancelPaint12();return overviewTile(key,lod)}
+ }
+ for(const k of [1,2,4,8,16]){
+ const alt=reliefCache.get(rot+'|'+key+'|'+k);if(alt)return alt
+ }
+ return null
+}
+
+function overviewTile(key,lod,rgba=null){
  const id=rot+'|'+key+'|'+lod;
  if(reliefCache.has(id)){const a=reliefCache.get(id);reliefCache.delete(id);reliefCache.set(id,a);return a}
  const [rx,rz]=key.split(',').map(Number),[a,b]=rotXZ(rx*512+256,rz*512+256);
  const tile=document.createElement('canvas');tile.width=2048;tile.height=1796;
  const context=tile.getContext('2d');
- context.putImageData(drawLandscape(context,2048,1796,(a-b)*2-1024,a+b-1280,2,[landscape.get(key)]),0,0);
+ context.putImageData(rgba?new ImageData(rgba,2048,1796):drawLandscape(context,2048,1796,(a-b)*2-1024,a+b-1280,2,[landscape.get(key)]),0,0);
  let result=tile;
  if(lod>1){
  result=document.createElement('canvas');result.width=2048/lod;result.height=Math.ceil(1796/lod);
@@ -835,29 +972,79 @@ function focusXY(){
 function project(x,z){
  let [a,b]=rotXZ(x-ox,z-oz);return [innerWidth/2+dx+8*zoom*(a-b),center()+dy+4*zoom*(a+b)]
 }
-function startAtlas(f){
- overviewPending=source.size>1;epoch++;let run=epoch;worker?.terminate();worker=null;atlas.clear();landscape.clear();chunks11.clear();materials.clear();stamp++;surfaces=0;lastSheet=null;flush9();worldMode=false;
- $('progress').textContent='Строю обзор…';$('world').disabled=false;
+let activeZip=null,mode12='surface',height12=32,dimension12='overworld',running12=false,valid12=false;
+let cache12=new Map(),lastLayer12='',lastPlane12=128;
+function merge12(m,refresh=false){
+ if(!m.mesh)return;
+ const old=landscape.get(m.key)||[],changed=m.dirty?new Set(m.dirty):null;
+ const kept=changed?old.filter(c=>!changed.has(c.j)):[];
+ for(const c of old)if(!changed||changed.has(c.j))chunks11.delete([c.x,c.z].join());
+ addSurface(m.key,m.mesh);
+ const list=landscape.get(m.key);
+ for(const c of kept){list.push(c);surfaces++}
+ const width=source.size<=96?512:source.size<=384?256:128,step=512/width;
+ const tile=new Uint16Array(2*width*width);
+ for(const c of list){
+ const x=(c.j&31)*16,z=(c.j>>5)*16;
+ for(let p=0;p<256;p++){
+ const h=c.env[p]&511;if(!h)continue;
+ const i=2*(Math.floor((z+(p>>4))/step)*width+Math.floor((x+(p&15))/step));
+ tile[i]=1;tile[i+1]=Math.max(tile[i+1],h-1)
+ }}
+ atlas.set(m.key,tile);
+ if(refresh)invalidate12(m.key)
+}
+function invalidate12(key){
+ if(job12){const [x,z]=key.split(',').map(Number),[a,b]=job12.key.split(',').map(Number);if(Math.abs(a-x)<=1&&Math.abs(b-z)<=1)job12.stale=true}
+ const [rx,rz]=key.split(',').map(Number);
+ for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let r=0;r<4;r++)for(let l of [1,2,4,8,16])drop9(r+'|'+[rx+a,rz+b].join()+'|'+l)
+}
+function startAtlas(f,refresh=false,preserve=false){
+ const layer=[dimension12,mode12,mode12==='surface'?319:height12].join('/');
+ const previous=refresh&&valid12&&layer===lastLayer12?activeZip:null;
+ const same=f===activeZip&&lastLayer12.split('/')[0]===dimension12;
+ activeZip=f;lastLayer12=layer;valid12=false;
+ const run=++epoch;
+ if(!same){worker?.terminate();worker=null;cache12=new Map()}
+ const fit=!preserve||worldMode;
+ if(!previous){
+ atlas.clear();landscape.clear();chunks11.clear();materials.clear();stamp++;surfaces=0;lastSheet=null;flush9()
+ }else for(const [key,list] of landscape)if(!source.has(key)){
+ for(const c of list)chunks11.delete([c.x,c.z].join());
+ surfaces-=list.length;landscape.delete(key);atlas.delete(key);stamp++;invalidate12(key)
+ }
+ overviewPending=fit;worldMode=fit;running12=true;
+ $('progress').textContent=previous?'Сравниваю чанки…':'Читаю регионы…';$('world').disabled=false;
+ $('update12').disabled=true;
+ if(fit)fitWorld();else schedule();
+ const options={dim:dimension12,mode:mode12,y:height12,previous,budget:innerWidth<900?32000000:104000000};
  const accept=m=>{
  if(run!==epoch)return;
- addSurface(m.key,m.mesh);atlas.set(m.key,m.tile);
- const [rx,rz]=m.key.split(',').map(Number);
- for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let r=0;r<4;r++)for(let l of [1,2,4,8,16])drop9(r+'|'+[rx+a,rz+b].join()+'|'+l);
- $('progress').textContent=(m.done===m.total?'Готово':'Рендер')+' · '+m.done+' / '+m.total+' · Чанков HD '+surfaces+(m.errors?' · пропущено '+m.errors:'');
- if(m.done===m.total&&files.size)textures().then(()=>{if(run===epoch){stamp++;flush9();schedule()}});
- if((worldMode||overviewPending)&&m.done===m.total){overviewPending=false;fitWorld()}else schedule()
+ merge12(m,!!previous);
+ const end=m.done===m.total;
+ $('progress').textContent=(end?'Готово':'Рендер')+' · '+m.done+' / '+m.total+' · Чанков на карте '+surfaces+(previous?' · Изменено '+m.updated:'')+(m.errors?' · Ошибок '+m.errors:'');
+ if(end){
+ running12=false;valid12=!m.errors;$('update12').disabled=false;
+ if(files.size)textures().then(()=>{if(run===epoch){stamp++;flush9();schedule()}});
+ if(worldMode||overviewPending)fitWorld();
+ if(!surfaces)$('msg').textContent='На этой высоте нет видимых блоков. Измени Y или режим.'
+ }
+ schedule()
  };
- const fallback=()=>scan(f,accept,focusXY,()=>epoch!==run).catch(()=>{$('progress').textContent='Обзор недоступен'});
+ const failed=()=>{if(epoch===run){running12=false;$('update12').disabled=false;$('progress').textContent='Ошибка чтения. Проверь измерение и ZIP.'}};
+ const fallback=()=>scan(f,accept,focusXY,()=>epoch!==run,options,cache12).catch(failed);
  try{
- let script="const dec=new TextDecoder();const colors="+JSON.stringify(colors.map(([re,c])=>[re.source,c]))+".map(([p,c])=>[new RegExp(p),c]);\n"+[unpack,index,nbt,pigment,surfaceBuilder,sample,scan].map(fn=>fn.toString()).join('\n')+
- "\nlet focus;onmessage=e=>{focus=e.data.focus;if(e.data.file)scan(e.data.file,m=>postMessage(m,[m.tile.buffer,...m.mesh.chunks.flatMap(c=>[c.env.buffer,c.starts.buffer,c.faces.buffer])]),()=>focus,()=>false).catch(e=>postMessage({failed:true}))}";
- let url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url);
+ if(!worker){
+ const script="const dec=new TextDecoder();\n"+[unpack,index,nbt,surfaceBuilder,around12,raw12,equal12,scan].map(fn=>fn.toString()).join('\n')+
+ "\nlet focus,token=0,cache=new Map();onmessage=e=>{const {file,options,run}=e.data;focus=e.data.focus;if(!file)return;token=run;scan(file,m=>postMessage({...m,run},m.mesh?m.mesh.chunks.flatMap(c=>[c.env.buffer,c.starts.buffer,c.faces.buffer]):[]),()=>focus,()=>token!==run,options,cache).catch(()=>postMessage({failed:true,run}))}";
+ const url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url)
+ }
  const fail=()=>{if(run===epoch&&worker){worker.terminate();worker=null;fallback()}};
- worker.onmessage=e=>e.data.failed?fail():accept(e.data);worker.onerror=fail;
- worker.postMessage({file:f,focus:focusXY()})
+ worker.onmessage=e=>{if(e.data.run===run)e.data.failed?fail():accept(e.data)};worker.onerror=fail;
+ worker.postMessage({file:f,focus:focusXY(),options,run})
  }catch{fallback()}
 }
-const hint='Весь мир · Приближай любую точку · 3D и разрез по центру';
+const hint='Весь мир · Щипок или колесо для зума · Нажми на участок для приближения';
 let lastInfo='',tap=null;
 function hitSurface(px,py){
  let best=Infinity,result=null;
@@ -872,7 +1059,7 @@ function hitSurface(px,py){
  const x=rot===0?a:rot===1?S-1-b:rot===2?S-1-a:b;
  const z=rot===0?b:rot===1?a:rot===2?S-1-b:S-1-a;
  const dist=(Math.abs(u-x+z)+Math.abs(w-x-z-1+Math.floor(2*t[i+1]/step)))*step*8*zoom;
- if(dist<=best&&dist<=step*8*zoom+6){best=dist;result=[rx*512+step*a+(step>>1),rz*512+step*b+(step>>1)]}
+ if(dist<=best&&dist<=step*8*zoom+6){best=dist;result=[rx*512+step*a+(step>>1),rz*512+step*b+(step>>1),t[i+1]-64]}
  }}
  return result
 }
@@ -881,7 +1068,18 @@ async function selectSurface(px,py){
  const hit=hitSurface(px,py);
  if(!hit){$('msg').textContent='Здесь нет поверхности · Нажми на землю или воду';return}
  clearTimeout(pending);cancelAnimationFrame(anim);wheel=0;
- $('x').value=hit[0];$('z').value=hit[1];await show()
+ jump12(hit[0],hit[1],hit[2])
+}
+function jump12(x,z,h){
+ const key=[x>>9,z>>9].join(),t=atlas.get(key);
+ if(!t){$('msg').textContent='Регион ещё не загружен или отсутствует';return}
+ const w=Math.sqrt(t.length/2),step=512/w,j=2*(Math.floor((z&511)/step)*w+Math.floor((x&511)/step));
+ if(h==null&&!t[j]){$('msg').textContent='Пусто на этом уровне';return}
+ h??=t[j+1]-64;
+ $('x').value=x;$('z').value=z;worldMode=overviewPending=false;zoom=Math.max(zoom,.64);
+ const [a,b]=rotXZ(x-ox,z-oz);
+ dx=-8*(a-b)*zoom;dy=(-4*(a+b)+8*(h+64-plane))*zoom;
+ $('msg').textContent='X '+x+'   Y '+h+'   Z '+z;draw()
 }
 const bounds9=new WeakMap();
 function boundsFor(t){
@@ -907,14 +1105,14 @@ function fitWorld(){overviewPending=false;
  const c=t?boundsFor(t)[rot]:[-4096,4096,-5120,2048];
  l=Math.min(l,x+c[0]);r=Math.max(r,x+c[1]);u=Math.min(u,y+c[2]);d=Math.max(d,y+c[3])
  }
- if(!isFinite(l))return;
+ if(!isFinite(l)){schedule();return}
  const avail=Math.max(48,innerHeight-$('bar').offsetHeight-$('tools').offsetHeight-52);
  worldZoom=Math.max(.00000001,Math.min(.098,innerWidth*.945/(r-l),avail*.97/(d-u)));
  zoom=worldZoom;worldMode=true;dx=-(l+r)*zoom/2;dy=-(u+d)*zoom/2;draw()
 }
 const reliefCache=new Map();
 let cacheBytes=0;
-function flush9(){reliefCache.clear();cacheBytes=0}
+function flush9(){cancelPaint12();reliefCache.clear();cacheBytes=0}
 function drop9(id){let old=reliefCache.get(id);if(old){cacheBytes-=old.width*old.height*4;reliefCache.delete(id)}}
 function backdrop(){
  const far=zoom<.105,step=32*zoom;
@@ -937,9 +1135,10 @@ function backdrop(){
  visible.sort((a,b)=>a[0]-b[0]);
  for(let [cy,cx,key] of visible){
  let level=1;
- while(level<16&&(zoom*4*Math.min(3,devicePixelRatio)*level<.55||visible.length*2048*1796*4/(level*level)>125829120))level*=2;
+ while(level<16&&(zoom*4*Math.min(3,devicePixelRatio)*level<.55||(worldMode?source.size:visible.length)*2048*1796*4/(level*level)>125829120))level*=2;
   ctx.imageSmoothingEnabled=true;
- ctx.drawImage(overviewTile(key,level),cx-4096*zoom,cy-(2048+(384-plane)*8)*zoom,8192*zoom,7184*zoom)
+ const tile=fetchTile12(key,level);
+ if(tile)ctx.drawImage(tile,cx-4096*zoom,cy-(2048+(384-plane)*8)*zoom,8192*zoom,7184*zoom)
  }
  ctx.restore()
 }
@@ -955,13 +1154,15 @@ function later(){overviewPending=false;
 
 function center(){return (innerHeight+$('bar').offsetHeight-$('tools').offsetHeight)/2}
 function draw(){
- $('aim').hidden=!source;$('aim').style.top=center()+'px';
+ tilesPending12=false;$('tileState').textContent='';
+ $('aim').hidden=true;$('aim').style.top=center()+'px';
  let r=Math.min(devicePixelRatio,3,Math.sqrt(12582912/(innerWidth*innerHeight))),w=Math.round(innerWidth*r),h=Math.round(innerHeight*r);
  if(v.width!==w||v.height!==h){v.width=w;v.height=h}
  ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);ctx.imageSmoothingEnabled=zoom*r<1;ctx.imageSmoothingQuality='high';
  if(!cut&&surfaces&&worldSheet(r))return;
  backdrop();
- if(source&&atlas.size&&!cut)return;
+ if(tilesPending12)$('tileState').textContent='Подготовка тайлов…';
+ if(source&&!cut)return;
  let x0=innerWidth/2+dx-img.width*zoom/2,y0=center()+dy-mid*zoom;
  ctx.drawImage(img,x0,y0,img.width*zoom,img.height*zoom);
  if(crop&&zoom>=.34&&zoom*devicePixelRatio>=.88){
@@ -971,7 +1172,14 @@ function draw(){
  }
 }
 function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
-function reset(){overviewPending=false;if(source&&lastInfo)$('msg').textContent=lastInfo;crop=null;worldMode=false;dx=dy=0;zoom=Math.max(source&&!cut?.115:.035,Math.min(innerWidth*.95/img.width,(innerHeight-$('bar').offsetHeight-$('tools').offsetHeight-55)/extent));draw()}
+function reset(){overviewPending=false;
+ if(source&&!cut){if(!localFresh12||!atlas.size){fitWorld();return}
+ const t=atlas.get([ox>>9,oz>>9].join());
+ if(!t){fitWorld();return}
+ const width=Math.sqrt(t.length/2),step=512/width,i=2*(Math.floor((oz&511)/step)*width+Math.floor((ox&511)/step));
+ if(!t[i]){fitWorld();return}
+ dx=0;worldMode=false;zoom=Math.max(.12,Math.min(.75,innerWidth/(16*N)));dy=(t[i+1]-plane)*8*zoom;schedule();return}
+ if(source&&lastInfo)$('msg').textContent=lastInfo;crop=null;worldMode=false;dx=dy=0;zoom=Math.max(source&&!cut?.115:.035,Math.min(innerWidth*.95/img.width,(innerHeight-$('bar').offsetHeight-$('tools').offsetHeight-55)/extent));draw()}
 function scale(k,x=innerWidth/2,y=center()){
  let old=zoom;zoom=Math.max(source&&!cut?Math.min(.008,worldZoom):.035,Math.min(6,zoom*k));if(source&&!cut&&(zoom<.105)!==(old<.105))$('msg').textContent=zoom<.105?hint:lastInfo;
  dx=(dx-x+innerWidth/2)*zoom/old+x-innerWidth/2;dy=(dy-y+center())*zoom/old+y-center();schedule();later()
@@ -1003,16 +1211,16 @@ v.onpointermove=e=>{
 window.onresize=()=>{if(worldMode)fitWorld();else schedule();queueDetail()};$('reset').onclick=reset;$('plus').onclick=()=>smooth(1.55);$('minus').onclick=()=>smooth(1/1.55);
 for(let id of ['left','right'])$(id).onclick=()=>{let [x,z]=focusXY();rot=(rot+(id==='left'?3:1))%4;dx=dy=0;let [u,w]=project(x,z);dx=innerWidth/2-u;dy=center()-w;render();if(worldMode)fitWorld()};
 async function centerPatch(){
- if(!source||cut||!surfaces)return true;
+ if(!source||cut)return true;if(!surfaces)return false;
  const pos=hitSurface(innerWidth/2,center());
- if(!pos){$('msg').textContent='Помести прицел на землю для среза или 3D';return false}
- if(Math.abs(pos[0]-ox)<8&&Math.abs(pos[1]-oz)<8)return true;
- await show(null,true,pos);
- return ox===pos[0]&&oz===pos[1]
+ if(!pos){$('msg').textContent='Для локального 3D помести нужный участок в центр экрана';return false}
+ if(localFresh12&&Math.abs(pos[0]-ox)<8&&Math.abs(pos[1]-oz)<8)return true;
+ await show(null,true,pos.slice(0,2));
+ return localFresh12&&ox===pos[0]&&oz===pos[1]
 }
-$('cut').onclick=async()=>{if(busy||(source&&surfaces&&!cut&&!(await centerPatch())))return;overviewPending=false;cut=!cut;$('cut').setAttribute('aria-pressed',cut);render();reset()};
+$('cut').onclick=async()=>{if(busy||(source&&!cut&&!(await centerPatch())))return;overviewPending=false;cut=!cut;$('cut').setAttribute('aria-pressed',cut);render();reset()};
 $('sun').onclick=()=>{sun=!sun;flush9();$('sun').setAttribute('aria-pressed',sun);render()};
-$('png').onclick=()=>{let a=document.createElement('a');a.download='Zexora.png';a.href=v.toDataURL();a.click()};
+$('png').onclick=()=>{if(tilesPending12||running12){$('msg').textContent='Дождись завершения рендера';return}let a=document.createElement('a');a.download='Zexora.png';a.href=v.toDataURL();a.click()};
 function lock(val){
  busy=val;for(let id of ['openVolume','go','file','pack','size','left','right','cut','sun','world'])$(id).disabled=val||id==='world'&&!source
 }
@@ -1114,15 +1322,16 @@ async function show(f=null,keep=false,target=null){
  let [a,b]=rotXZ(x-ox,z-oz);dx+=(a-b)*8*zoom;dy+=(a+b)*4*zoom
  }
  ox=x;oz=z;
- if(f){cut=false;$('cut').setAttribute('aria-pressed',false);startAtlas(f)}
- render();if(!keep)reset();else draw();if(f&&source.size>=1){if(atlas.size===source.size)fitWorld();else overviewPending=true}
+ localFresh12=true;
+ if(f){clearTimeout(delay12);cut=false;dimension12='overworld';mode12='surface';$('cut').setAttribute('aria-pressed',false);startAtlas(f);sync12()}
+ render();if(f){lastPlane12=plane;fitWorld();overviewPending=true}else if(!keep)reset();else draw()
  }catch(e){
  data=prev.data;heights=prev.heights;N=prev.N;source=prev.source;ox=prev.ox;oz=prev.oz;
  if(f){regionCache.clear();decoded.clear()}$('size').value=N;msg.textContent=target&&zoom<.105?hint:e.message
  }finally{lock(false)}
 }
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)show(f)};
-$('go').onclick=()=>source?show():$('file').click();
+$('go').onclick=()=>source&&!cut?jump12(Math.floor(+$('x').value),Math.floor(+$('z').value)):source?show():$('file').click();
 $('size').onchange=()=>show();
 $('pack').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;e.target.value='';lock(true);
@@ -1134,6 +1343,62 @@ if(typeof location!=='undefined'){
  const params=new URLSearchParams(location.hash.slice(1));
  for(let k of ['x','z'])if(params.has(k)&&Number.isFinite(+params.get(k)))$(k).value=Math.floor(+params.get(k))
 }
+
+function sync12(){
+ for(const [id,tag] of [['top12','surface'],['slice12','slice'],['caves12','caves']])$(id).setAttribute('aria-pressed',mode12===tag);
+ $('level12').value=$('number12').value=height12;
+ $('dim12').value=dimension12;
+ $('legend12').textContent=mode12==='surface'?'Поверхность':mode12==='slice'?'Показаны блоки до Y '+height12:'Пол пещер от Y '+Math.max(-64,height12-23)+' до '+height12;
+ $('layers12').hidden=!activeZip
+}
+let delay12,ores12=false;
+function layer12(next,y=height12){
+ clearTimeout(delay12);
+ if(!activeZip||busy)return;
+ if(!cut&&next===mode12&&(next==='surface'||height12===y))return;
+ cut=false;$('cut').setAttribute('aria-pressed','false');
+ const here=hitSurface(innerWidth/2,center());
+ const old=here?here[2]+64:mode12==='surface'?lastPlane12:height12+64;
+ if(here&&mode12==='surface')lastPlane12=old;
+ height12=Math.min(319,Math.max(-64,Math.round(y)));mode12=next;sync12();
+ const base=next==='surface'?lastPlane12:height12+64;
+ dy+=(old-base)*8*zoom;
+ startAtlas(activeZip,false,true)
+}
+$('top12').onclick=()=>layer12('surface');
+$('slice12').onclick=()=>layer12('slice');
+$('caves12').onclick=()=>layer12('caves');
+$('level12').oninput=e=>{$('number12').value=e.target.value;clearTimeout(delay12)};
+$('level12').onchange=$('number12').onchange=e=>{
+ const y=+e.target.value;clearTimeout(delay12);
+ delay12=setTimeout(()=>layer12(mode12==='surface'?'slice':mode12,y),150)
+};
+$('ore12').onclick=()=>{
+ ores12=!ores12;$('ore12').setAttribute('aria-pressed',ores12);
+ stamp++;flush9();schedule()
+};
+$('dim12').onchange=async e=>{
+ if(!activeZip||busy)return sync12();
+ const dim=e.target.value;clearTimeout(delay12);
+ try{
+ const next=await index(activeZip,false,dim);
+ dimension12=dim;source=next;mode12=dim==='the_nether'?'slice':'surface';if(dim==='the_nether')height12=70;cut=false;$('cut').setAttribute('aria-pressed','false');
+ regionCache.clear();decoded.clear();localFresh12=false;
+ sync12();startAtlas(activeZip)
+ }catch{$('msg').textContent='В архиве нет этого измерения';sync12()}
+};
+let localFresh12=true;
+$('update12').onclick=()=>$('refresh12').click();
+$('refresh12').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';
+ if(!f||busy||running12)return;
+ try{
+ const next=await index(f,false,dimension12);
+ source=next;regionCache.clear();decoded.clear();localFresh12=false;cut=false;$('cut').setAttribute('aria-pressed','false');
+ startAtlas(f,true,true)
+ }catch{$('progress').textContent='Не нашёл это измерение в новом ZIP'}
+};
+
 init(+$('size').value);demo();render();reset()
 // Volume coordinates in CPU memory are x + z*N + (Y+64)*N*N.
 function volumeData(){
@@ -1310,7 +1575,7 @@ function setup3(){
  $('ys').value=319;$('ls').value=86;sync3()
  }
  function zoom3(f){span=Math.max(5,Math.min(1500,span*f));redraw3()}
- $('openVolume').onclick=async()=>{if(busy||(source&&surfaces&&!cut&&!(await centerPatch())))return;
+ $('openVolume').onclick=async()=>{if(busy||(source&&!cut&&!(await centerPatch())))return;
  if(busy)return;overviewPending=false;clearTimeout(pending);cancelAnimationFrame(anim);wheel=0;
  dialog.showModal();$('tip3').textContent='Готовлю 3D…';
  setTimeout(()=>{if(dialog.open)try{prepare();reset3()}catch(e){fail(e)}},40)

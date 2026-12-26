@@ -37,7 +37,7 @@ test('29 sparse regions fit on phone and desktop at all four angles',()=>{
     atlas.set([i,i%5].join(),t);
   }
   const box={atlas,source:atlas,ox:86,oz:-81,plane:140,anim:0,hint:'',cancelAnimationFrame(){},draw(){},$:()=>({offsetHeight:110})};
-  const fit=runInNewContext(between('const rotXZ=', '\n')+'\n'+between('const bounds9=', 'const reliefCache=')+
+  const fit=runInNewContext(between('const rotXZ=(x,z,r=rot)', '\n')+'\n'+between('const bounds9=', 'const reliefCache=')+
     '(r,w,h)=>{rot=r;innerWidth=w;innerHeight=h;fitWorld();return [zoom,dx,dy]}',box);
   for(const [w,h] of [[390,844],[1920,1080]])for(let r=0;r<4;r++){
     const [zoom,dx,dy]=fit(r,w,h);
@@ -55,7 +55,7 @@ test('29 sparse regions fit on phone and desktop at all four angles',()=>{
 });
 
 test('ISO builds every saved chunk and culls interior faces at chunk boundaries',()=>{
-  const build=runInNewContext(between('function surfaceBuilder()', 'function sample(')+';surfaceBuilder');
+  const build=runInNewContext(between('function surfaceBuilder(', 'function sample(')+';surfaceBuilder');
   const builder=build();
   const solid={sections:[{Y:0,block_states:{palette:['stone']}}]};
   for(const j of [0,1,31,1023]) builder.add(solid,j);
@@ -68,7 +68,7 @@ test('ISO builds every saved chunk and culls interior faces at chunk boundaries'
   assert.equal(flags(2),17);
 });
 test('the atlas retains negative-Y materials, including isolated pillars under air',()=>{
-  const build=runInNewContext(between('function surfaceBuilder()', 'function sample(')+';surfaceBuilder');
+  const build=runInNewContext(between('function surfaceBuilder(', 'function sample(')+';surfaceBuilder');
   const builder=build();
   const data=new DataView(new ArrayBuffer(2048));
   data.setUint32(4,1);
@@ -81,7 +81,7 @@ test('the atlas retains negative-Y materials, including isolated pillars under a
 });
 
 test('surface reads packed biome and water depth across section boundaries',()=>{
-  const build=runInNewContext(between('function surfaceBuilder()', 'function sample(')+';surfaceBuilder');
+  const build=runInNewContext(between('function surfaceBuilder(', 'function sample(')+';surfaceBuilder');
   const builder=build();
   const data=new DataView(new ArrayBuffer(8));data.setBigUint64(0,1n<<48n);
   builder.add({sections:[{Y:0,block_states:{palette:['water']},biomes:{palette:['minecraft:plains','minecraft:taiga'],data}}]},0);
@@ -106,4 +106,50 @@ test('HD texture resolves fine detail at 64 and averages to 32',()=>{
   const fine=sample(1,0,0,0,64);
   assert.equal(fine.n,64);assert.equal(fine.pixels[0]&255,32);assert.equal(fine.pixels[1]&255,224);
   assert.equal(sample(1,0,0,0,32).pixels[0]&255,128);
+});
+
+test('Y clipping exposes buried ore without painting the sky as a cave',()=>{
+  const build=runInNewContext(between('function surfaceBuilder(', 'function sample(')+';surfaceBuilder');
+  const rock=(Y:number,material:string)=>({Y,block_states:{palette:[material]}});
+  const floor=rock(-3,'diamond_ore'),ceiling=rock(-1,'stone');
+  const mesh=(mode:string,y:number,roof=true)=>{
+    const b=build(mode,y);b.add({sections:roof?[floor,ceiling]:[floor]},0);return b.finish();
+  };
+  assert.equal(mesh('slice',-36).chunks[0].max,28);
+  const cave=mesh('caves',-27);
+  assert.equal(cave.chunks[0].max,31);
+  assert.equal(cave.palette[cave.chunks[0].faces[0]>>>16],'diamond_ore');
+  assert.equal(mesh('caves',-27,false).chunks.length,0);
+  assert.equal(mesh('caves',-9).chunks.length,0);
+  assert.equal(mesh('surface',-27).chunks[0].max,63);
+});
+
+test('ZIP refresh skips unchanged sectors and reads the neighbourhood of one edit',async()=>{
+  const region=(values:number[])=>{
+    const b=new Uint8Array(4096*(2+values.length)),d=new DataView(b.buffer);
+    values.forEach((n,i)=>{
+      if(!n)return;
+      const pos=4096*(2+i);
+      d.setUint32(i*4,(2+i)*256+1);d.setUint32(pos,2);b[pos+4]=3;b[pos+5]=n;
+    });
+    return b;
+  };
+  const scan=runInNewContext(between('function surfaceBuilder(', 'const $=id=>')+';scan',{
+    index:async (b:Uint8Array)=>new Map([['0,0',()=>b]]),
+    nbt:(raw:Uint8Array)=>({sections:[{Y:1,block_states:{palette:[raw[0]===1?'stone':'gold_ore']}}]}),setTimeout
+  });
+  const old=region([1,1,1,1,1]);
+  async function apply(b:Uint8Array){
+    let result:any;
+    await scan(b,(r:unknown)=>{result=r},()=>[0,0],()=>false,{previous:old});
+    assert.equal(result.errors,0);
+    return result;
+  }
+  const unchanged=await apply(old);
+  assert.equal(unchanged.read,0);assert.equal(unchanged.mesh,null);
+  const changed=await apply(region([2,1,1,1,1]));
+  assert.equal(changed.updated,1);assert.equal(changed.read,3);
+  assert.equal(changed.mesh.chunks.length,2);assert.ok(changed.mesh.palette.includes('gold_ore'));
+  const deleted=await apply(region([0,1,1,1,1]));
+  assert.equal(deleted.updated,1);assert.equal(deleted.mesh.chunks.length,1);
 });
