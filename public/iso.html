@@ -1,4 +1,4 @@
-<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 1.3</title>
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 1.4</title>
 <style>
 html{color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;color:#f5f4ff;background:radial-gradient(ellipse at center,#283448,#0b101c);font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#121828ed;border:1px solid #ffffff24;padding:11px;border-radius:19px;width:max-content;max-width:96vw;box-shadow:0 7px 30px #0004}header{top:12px}footer{bottom:12px}b{letter-spacing:2px;margin:0 9px}em{color:#80e8c4;font-style:normal}button,input,label{font:inherit;color:inherit;background:#283349;border:0;border-radius:10px;padding:10px;cursor:pointer}input{width:88px;cursor:text}label,#go{background:#89f2cd;color:#10291f;font-weight:650}button:hover,label:hover{filter:brightness(1.2)}small{display:block;flex-basis:100%;text-align:center;color:#c6cfe4;max-width:630px}button:disabled{opacity:.5}
@@ -8,7 +8,7 @@ select{font:inherit;color:white;background:#283349;border:0;padding:10px;border-
 @media(max-width:680px){#layers12 button,#layers12 select{font-size:11px;padding:6px;margin:1px}#bar:has(#layers12:not([hidden])) #msg{font-size:10px}#legend12{max-width:110px}}
 </style>
 <canvas id="view"></canvas><div hidden id=aim></div>
-<header id=bar><b>ZEXORA <em>ISO 1.3</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size title="Размер локального 3D. Изометрия охватывает весь мир"><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><div id="layers12" hidden><select id="dim12" aria-label="Измерение"><option value="overworld">Обычный мир</option><option value="the_nether">Незер</option><option value="the_end">Энд</option></select><button id="top12">Карта</button><button id="caves12">Все пещеры</button><button id="ore12" aria-pressed="false">Руды</button><button id="update12">Обновить ZIP</button><input type="file" id="refresh12" accept=".zip,.mca"><div class="row12"><select id="filter13" aria-label="Тип руды" hidden><option value="diamond">Алмазы</option><option value="iron">Железо</option><option value="gold">Золото</option><option value="copper">Медь</option><option value="redstone">Редстоун</option><option value="lapis">Лазурит</option><option value="emerald">Изумруды</option><option value="coal">Уголь</option><option value="ancient">Древние обломки</option><option value="quartz">Кварц</option><option value="all">Все руды</option></select><span id="legend12"></span></div></div><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=tileState></small><small id=note>ISO • Весь мир  /  3D • 96 или 192 блока  /  Текстуры • JAR или ZIP</small></header>
+<header id=bar><b>ZEXORA <em>ISO 1.4</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size title="Размер локального 3D. Изометрия охватывает весь мир"><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><div id="layers12" hidden><select id="dim12" aria-label="Измерение"><option value="overworld">Обычный мир</option><option value="the_nether">Незер</option><option value="the_end">Энд</option></select><button id="top12">Карта</button><button id="caves12">Все пещеры</button><button id="ore12" aria-pressed="false">Руды</button><button id="update12">Обновить ZIP</button><input type="file" id="refresh12" accept=".zip,.mca"><div class="row12"><select id="filter13" aria-label="Тип руды" hidden><option value="diamond">Алмазы</option><option value="iron">Железо</option><option value="gold">Золото</option><option value="copper">Медь</option><option value="redstone">Редстоун</option><option value="lapis">Лазурит</option><option value="emerald">Изумруды</option><option value="coal">Уголь</option><option value="ancient">Древние обломки</option><option value="quartz">Кварц</option><option value="all">Все руды</option></select><span id="legend12"></span></div></div><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=tileState></small><small id=note>ISO • Весь мир  /  3D • 96 или 192 блока  /  Текстуры • JAR или ZIP</small></header>
 <footer id=tools><button id=left>↶ 90°</button><button id=minus>−</button><button id=reset>По центру</button><button id=plus>+</button><button id=right>↷ 90°</button><button id=openVolume>3D участка</button><button id=cut hidden></button><button id=sun aria-pressed="true">Тени</button><button id=world disabled>Весь мир</button><button id=png>PNG ↓</button></footer>
 <style>
 #volume{margin:0;padding:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:#0c1420;color:#eef4ff;border:0}
@@ -267,13 +267,31 @@ function surfaceBuilder(mode='surface',yLimit=319){
  }
  stop=384;for(let h of top)stop=Math.min(stop,h)
  }
- columns.set(j,{top,blocks,env:ecology(root,top,blocks)})
+ columns.set(j,{top,blocks,root,env:ecology(root,top,blocks)})
  }
  function finish(){
- const chunks=[],buf=new Uint32Array(256*D);
+ const chunks=[],buf=new Uint32Array(256*D+64*384);
+ // Only boundary columns need deeper data. Keep the inner chunks compact.
+ function strata(root){
+  const parts=[];
+  for(const section of root.sections){
+   const a=section.block_states;
+   if(!a?.palette?.length)continue;
+   const bits=Math.max(4,Math.ceil(Math.log2(a.palette.length)));
+   parts[section.Y+4]={pal:a.palette.map(identify),data:a.data,bits,per:Math.floor(64/bits)}
+  }
+  return (p,h)=>{
+   const part=parts[h>>4];if(!part)return 0;
+   const {pal,data,bits,per}=part;if(pal.length===1)return pal[0];
+   const i=(h&15)*256+p,w=Math.floor(i/per)*8,k=i%per*bits;
+   let v=k>=32?data.getUint32(w)>>>(k-32):data.getUint32(w+4)>>>k;
+   if(k<32&&k+bits>32)v|=data.getUint32(w)<<(32-k);
+   return pal[v&((1<<bits)-1)]||0
+  }
+ }
  for(const [j,c] of columns){
  const starts=new Uint16Array(257);
- let count=0,min=384,max=-1;
+ let count=0,min=384,max=-1,readEdge;
  const nbs=[columns.get(j%32===31?-1:j+1),columns.get(j+32),columns.get(j%32?j-1:-1),columns.get(j-32)];
  for(let p=0;p<256;p++){
  starts[p]=count;
@@ -282,7 +300,20 @@ function surfaceBuilder(mode='surface',yLimit=319){
  const adj=[x===15?nbs[0]:c,z===15?nbs[1]:c,x?c:nbs[2],z?c:nbs[3]],pos=[x===15?p-15:p+1,z===15?p-240:p+16,x?p-1:p+15,z?p-16:p+240];
  let depth=caves?2:12;
  for(let f=0;f<4;f++)if(!caves&&adj[f]&&adj[f].top[pos[f]]>=0)depth=Math.max(depth,h-adj[f].top[pos[f]]+2);
- for(let d=Math.min(h,D-1,depth);d>=0;d--){
+ const limit=Math.min(h,D-1,depth);
+ if(c.root&&mode==='surface'&&(x===0||x===15||z===0||z===15)){
+  let edge=0;
+  for(let f=0;f<4;f++)if(!adj[f]||adj[f].top[pos[f]]<0)edge|=1<<f;
+  if(edge&&h>limit){
+   readEdge??=strata(c.root);
+   for(let y=0;y<h-limit;y++){
+    const id=readEdge(p,y);
+    buf[count++]=(id<<16)|(3<<14)|(edge<<9)|y
+   }
+   min=0
+  }
+ }
+ for(let d=limit;d>=0;d--){
  const id=c.blocks[p*D+d];if(!id)continue;
  const y=h-d,above=d?c.blocks[p*D+d-1]:0;
  let flags=kind[above]===1||(kind[above]&&above!==id)?16:0;
@@ -935,7 +966,7 @@ function drawLandscape(context,W,B,L,U,unit,lists){
  const ore=ores12?names.map(oreColor12):[];
  const green11=names.map(n=>/grass_block|_leaves$|vine|short_grass|tall_grass|fern/.test(n)&&!/cherry|azalea/.test(n));
  const emissive11=names.map(n=>/lava|lantern|torch|shroomlight|glowstone/.test(n));
- let lighting,column,env,wx,wz;
+ let lighting,column,env,wx,wz,wall14=0;
  function paint(id,face,shade,variant,bx,by){
  const tag=id*64+face*16+shade*4+variant;
  let px=cache.get(tag);
@@ -952,7 +983,7 @@ function drawLandscape(context,W,B,L,U,unit,lists){
  }
  px=new Uint32Array(arr);if(cache.size>360)cache.clear();cache.set(tag,px)
  }
- const f=column*4,brightness=sun&&!emissive11[id]?lighting[f]/255:1;
+ const f=column*4,brightness=sun&&!emissive11[id]?wall14||lighting[f]/255:1;
  const tint=green11[id]&&(!face||names[id]!=='grass_block');
  let red=brightness,green=.94*brightness+.06,blue=.78*brightness+.22;
  if(tint){red*=lighting[f+1]/155;green*=lighting[f+2]/155;blue*=lighting[f+3]/155}
@@ -978,6 +1009,7 @@ function drawLandscape(context,W,B,L,U,unit,lists){
  }
  for(const {x,y,c} of visible){
  const {faces,starts,palette}=c;lighting=illuminate(c);
+ const neighbours=[[16,0],[0,16],[-16,0],[0,-16]].map(([a,b])=>chunks11.get([c.x+a,c.z+b].join())?.env);
  for(let i=0;i<256;i++){
  const j=order[i],a=i%16,b=i>>4,bx=x+(a-b-1)*unit;
  if(bx>=W||bx+unit*2<=0)continue;
@@ -985,7 +1017,27 @@ function drawLandscape(context,W,B,L,U,unit,lists){
  for(let q=starts[j];q<starts[j+1];q++){
  const word=faces[q],h=word&511,by=sy-h*unit;
  if(by>=B||by+2*unit<=0)continue;
- const flags=word>>>9&31,id=palette[word>>>16],light=word>>>14&3,shade=id===water?0:sun&&light===1&&h+1<(env&511)?2:0;
+ wall14=0;let flags=word>>>9&31;
+ const id=palette[word>>>16],light=word>>>14&3,shade=id===water?0:sun&&light===1&&h+1<(env&511)?2:0;
+ if(light===3&&!(flags&16)){
+  wall14=.83+.14*Math.min(1,h/128);
+  if((j&15)===15&&(neighbours[0]?.[j-15]&511))flags&=~1;
+  if(j>=240&&(neighbours[1]?.[j-240]&511))flags&=~2;
+  if(!(j&15)&&(neighbours[2]?.[j+15]&511))flags&=~4;
+  if(j<16&&(neighbours[3]?.[j+240]&511))flags&=~8;
+  if(!id){
+   let gap=0;
+   while(gap<12&&q>starts[j]+gap&&!(faces[q-1-gap]>>>16))gap++;
+   const bounce=Math.round(35*Math.exp(-gap/3));
+   for(const side of [1,2])if(flags&(side===1?leftFace:right)){
+    for(const [u,v] of grid[side]){
+     const X=bx+u,Y=by+v;
+     if(X>=0&&X<W&&Y>=0&&Y<B)out[Y*W+X]= (side===1?0xff241c14:0xff1b150f)+bounce*0x010101
+    }
+   }
+   continue
+  }
+ }
  if(!(flags&(right|leftFace|16)))continue;
  const variant=grain(c.x-8+j%16,c.z-8+(j>>4),h)*4|0;
  if(!plants.has(id)){

@@ -169,3 +169,19 @@ test('ISO 1.3 preserves overlapping cave floors and every buried ore',()=>{
   assert.equal(open.floors,0);
   assert.equal(open.ores,0);
 });
+
+test('ISO 1.4 renders deep exterior blocks and voids only on exposed boundaries',()=>{
+ const build=runInNewContext(between('function surfaceBuilder(', 'function around12(')+';surfaceBuilder');
+ const b=build();
+ const sections=[[-4,'bedrock'],[-2,'diamond_ore'],[4,'grass_block']].map(([Y,name])=>({Y,block_states:{palette:[name]}}));
+ b.add({sections},0);b.add({sections},1);
+ const {chunks,palette}=b.finish();
+ const c=chunks[0];
+ const at=(p:number)=>Array.from<number>(c.faces.subarray(c.starts[p],c.starts[p+1]));
+ const edge=at(16);
+ assert.equal(c.min,0);
+ assert.ok(edge.some(w=>(w&511)===0&&palette[w>>>16]==='bedrock'));
+ assert.ok(edge.some(w=>(w&511)===18&&!(w>>>16)));
+ assert.ok(edge.some(w=>(w&511)===33&&palette[w>>>16]==='diamond_ore'));
+ assert.ok(!at(31).some(w=>(w&511)<64));
+});
