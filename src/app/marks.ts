@@ -7,6 +7,7 @@ import { $, el, tr, store, parse, say, copy, sheet, type Request } from './util.
 
 interface Mark { id?: string; world: string; x: number; z: number; y?: number | null; name: string; note: string; cat: string; color: string; icon: string; spawn: number | boolean }
 interface Ctx {
+  iso: (x: number, z: number) => void;
   api: string; canvas: HTMLCanvasElement; view: View; request: Request; visible: () => boolean;
   world: () => string; spawn: () => { x: number; z: number } | null; go: (world: string) => void; fly: (x: number, z: number) => void;
   redraw: () => void; players: () => PlayerData[];
@@ -56,6 +57,7 @@ export function setupMarks(c: Ctx) {
       ...(m.note ? [el('div', { className: 'note', textContent: m.note })] : []),
       el('div', { className: 'note', textContent: xyz(m) }),
       ...near.map(p => { const d = distance(m, p as { x: number; y: number; z: number }); return el('div', { className: 'note', textContent: `↔ ${p.name}: ${Math.round(d.flat)} ${tr('по земле', 'по землі', 'flat')}${d.space === null ? '' : ` · ${Math.round(d.space)} ${tr('с высотой', 'з висотою', 'with height')}`}` }); }),
+      ...(m.world === 'minecraft_overworld' ? [button(tr('Открыть в 3D', 'Відкрити у 3D', 'View in 3D'), () => c.iso(m.x, m.z), 'primary')] : []),
       button('⧉ ' + tr('Копировать координаты', 'Копіювати координати', 'Copy coordinates'), () => void copy([m.x, m.y ?? '~', m.z].join(' '))),
       ...(token ? [button('✎ ' + tr('Изменить', 'Змінити', 'Edit'), () => edit(m))] : []));
   }
@@ -162,3 +164,4 @@ export function setupMarks(c: Ctx) {
     },
   };
 }
+

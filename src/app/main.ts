@@ -94,7 +94,7 @@ function renderSpawn() {
 
 // ---------- modules ----------
 const players = createPlayers({ view, show, world: () => world, go: setWorld, fly, redraw, addMark: p => marks.atPlayer(p), canMark: () => marks.admin() });
-const marks = setupMarks({ api, canvas, view, request, visible: () => !lode.open && show.marks, world: () => world, spawn: spawnOf, go: name => { players.unfollow(); setWorld(name); }, fly, redraw, players: () => players.list });
+const marks = setupMarks({ iso: openIso, api, canvas, view, request, visible: () => !lode.open && show.marks, world: () => world, spawn: spawnOf, go: name => { players.unfollow(); setWorld(name); }, fly, redraw, players: () => players.list });
 const activity = createActivity({ view, request, world: () => world, redraw, layers: () => show, admin: () => marks.admin(), login: () => marks.login(), send: (m, p, b) => marks.send(m, p, b) });
 
 // ---------- drawing ----------
@@ -279,7 +279,9 @@ function closePicker(focus = false) {
 }
 function fillWorlds() {
   $('#open3d').hidden = world !== 'minecraft_overworld';
-  $('#open3d').title = tr('Открыть мир в Lodeway', 'Відкрити світ у Lodeway', 'Open world in Lodeway');
+  const isoLabel = tr('3D · Изометрия', '3D · Ізометрія', '3D · Isometric');
+  $('#open3d').title = isoLabel;
+  $('.lodeBar strong').textContent = isoLabel;
   $('#external3d').textContent = tr('Отдельно ↗', 'Окремо ↗', 'New tab ↗');
   const title = tr('Выбрать мир', 'Обрати світ', 'Choose dimension');
   dimButton.textContent = DIMENSIONS[world]?.() ?? world;
@@ -387,9 +389,10 @@ for (const box of document.querySelectorAll<HTMLElement>('.sheet')) {
   });
 }
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!picker.hidden) closePicker(true); sheet(null); spawnCard.hidden = true; } });
-$('#open3d').onclick = () => {
-  if (lode.open || world !== 'minecraft_overworld') return;
-  const url = 'https://zexoramap.lodeway.app/#x=' + Math.floor(view.x) + '&z=' + Math.floor(view.z);
+$('#open3d').onclick = () => { if (world === 'minecraft_overworld') openIso(view.x, view.z); };
+function openIso(x: number, z: number) {
+  if (lode.open || !Number.isFinite(x) || !Number.isFinite(z)) return;
+  const url = 'https://zexoramap.lodeway.app/#x=' + Math.floor(x) + '&z=' + Math.floor(z);
   $<HTMLAnchorElement>('#external3d').href = url;
   sheet(null); closePicker(); stop(); saveView();
   lode.showModal(); tiles.pause(true);
