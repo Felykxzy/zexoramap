@@ -1,4 +1,4 @@
-<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 1.4</title>
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 1.5</title>
 <style>
 html{color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;color:#f5f4ff;background:radial-gradient(ellipse at center,#283448,#0b101c);font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#121828ed;border:1px solid #ffffff24;padding:11px;border-radius:19px;width:max-content;max-width:96vw;box-shadow:0 7px 30px #0004}header{top:12px}footer{bottom:12px}b{letter-spacing:2px;margin:0 9px}em{color:#80e8c4;font-style:normal}button,input,label{font:inherit;color:inherit;background:#283349;border:0;border-radius:10px;padding:10px;cursor:pointer}input{width:88px;cursor:text}label,#go{background:#89f2cd;color:#10291f;font-weight:650}button:hover,label:hover{filter:brightness(1.2)}small{display:block;flex-basis:100%;text-align:center;color:#c6cfe4;max-width:630px}button:disabled{opacity:.5}
@@ -8,7 +8,7 @@ select{font:inherit;color:white;background:#283349;border:0;padding:10px;border-
 @media(max-width:680px){#layers12 button,#layers12 select{font-size:11px;padding:6px;margin:1px}#bar:has(#layers12:not([hidden])) #msg{font-size:10px}#legend12{max-width:110px}}
 </style>
 <canvas id="view"></canvas><div hidden id=aim></div>
-<header id=bar><b>ZEXORA <em>ISO 1.4</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size title="Размер локального 3D. Изометрия охватывает весь мир"><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><div id="layers12" hidden><select id="dim12" aria-label="Измерение"><option value="overworld">Обычный мир</option><option value="the_nether">Незер</option><option value="the_end">Энд</option></select><button id="top12">Карта</button><button id="caves12">Все пещеры</button><button id="ore12" aria-pressed="false">Руды</button><button id="update12">Обновить ZIP</button><input type="file" id="refresh12" accept=".zip,.mca"><div class="row12"><select id="filter13" aria-label="Тип руды" hidden><option value="diamond">Алмазы</option><option value="iron">Железо</option><option value="gold">Золото</option><option value="copper">Медь</option><option value="redstone">Редстоун</option><option value="lapis">Лазурит</option><option value="emerald">Изумруды</option><option value="coal">Уголь</option><option value="ancient">Древние обломки</option><option value="quartz">Кварц</option><option value="all">Все руды</option></select><span id="legend12"></span></div></div><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=tileState></small><small id=note>ISO • Весь мир  /  3D • 96 или 192 блока  /  Текстуры • JAR или ZIP</small></header>
+<header id=bar><b>ZEXORA <em>ISO 1.5</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size title="Размер локального 3D. Изометрия охватывает весь мир"><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><div id="layers12" hidden><select id="dim12" aria-label="Измерение"><option value="overworld">Обычный мир</option><option value="the_nether">Незер</option><option value="the_end">Энд</option></select><button id="top12">Карта</button><button id="caves12">Все пещеры</button><button id="ore12" aria-pressed="false">Руды</button><button id="update12">Обновить ZIP</button><input type="file" id="refresh12" accept=".zip,.mca"><div class="row12"><select id="filter13" aria-label="Тип руды" hidden><option value="diamond">Алмазы</option><option value="iron">Железо</option><option value="gold">Золото</option><option value="copper">Медь</option><option value="redstone">Редстоун</option><option value="lapis">Лазурит</option><option value="emerald">Изумруды</option><option value="coal">Уголь</option><option value="ancient">Древние обломки</option><option value="quartz">Кварц</option><option value="all">Все руды</option></select><span id="legend12"></span></div></div><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=tileState></small><small id=note>ISO • Весь мир  /  3D • 96 или 192 блока  /  Текстуры • JAR или ZIP</small></header>
 <footer id=tools><button id=left>↶ 90°</button><button id=minus>−</button><button id=reset>По центру</button><button id=plus>+</button><button id=right>↷ 90°</button><button id=openVolume>3D участка</button><button id=cut hidden></button><button id=sun aria-pressed="true">Тени</button><button id=world disabled>Весь мир</button><button id=png>PNG ↓</button></footer>
 <style>
 #volume{margin:0;padding:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:#0c1420;color:#eef4ff;border:0}
@@ -194,15 +194,16 @@ function underground13(){
  return {add,finish:()=>({palette,chunks})}
 }
 
-function surfaceBuilder(mode='surface',yLimit=319){
+function surfaceBuilder(mode='surface',yLimit=319,nether=false){
  const cap=mode==='surface'?383:yLimit+64,caves=mode==='caves';
  const columns=new Map(),palette=['air'],lookup=new Map(),kind=[1];
  function identify(v){
- const name=(typeof v==='string'?v:v.id??v.Name??v.name??v['']??'air').replace(/^minecraft:/,'');
+ let name=(typeof v==='string'?v:v.id??v.Name??v.name??v['']??'air').replace(/^minecraft:/,'');
+ if(/^(seagrass|tall_seagrass|kelp_plant|kelp|bubble_column)$/.test(name))name='water';
  if(/^(air|cave_air|void_air|light|structure_void|barrier)$/.test(name))return 0;
  if(!lookup.has(name)){
  lookup.set(name,palette.length);palette.push(name);
- kind.push(name==='water'?2:/glass/.test(name)?3:/^(short_grass|tall_grass|fern|large_fern|poppy|dandelion|cornflower|azure_bluet|blue_orchid|oxeye_daisy|allium|lily_of_the_valley|dead_bush|wheat|carrots|potatoes|beetroots|sweet_berry_bush|torch|sugar_cane|bamboo|.*_sapling|.*_tulip)$/.test(name)?1:0)
+ kind.push(name==='water'?2:/glass/.test(name)?3:/^(leaf_litter|wildflowers|pink_petals|vine|glow_lichen|pale_hanging_moss|bush|firefly_bush|red_shrub|open_eyeblossom|red_mushroom|brown_mushroom|sunflower|rose_bush|lilac|peony|wall_torch|crimson_roots|warped_roots|nether_sprouts|short_grass|tall_grass|fern|large_fern|poppy|dandelion|cornflower|azure_bluet|blue_orchid|oxeye_daisy|allium|lily_of_the_valley|dead_bush|wheat|carrots|potatoes|beetroots|sweet_berry_bush|torch|sugar_cane|bamboo|.*_sapling|.*_tulip)$/.test(name)?1:0)
  }
  return lookup.get(name)
  }
@@ -233,7 +234,7 @@ function surfaceBuilder(mode='surface',yLimit=319){
  }
  return env
  }
- const D=48;
+ const D=nether?144:48;
  function add(root,j){
  const top=new Int16Array(256).fill(-1),blocks=new Uint16Array(256*D);
  const roof=new Int16Array(256).fill(-1);let stop=384;
@@ -257,6 +258,12 @@ function surfaceBuilder(mode='surface',yLimit=319){
  id=pal[n&mask]
  }
  if(!id)continue;
+ if(nether&&!caves&&top[p]<0){
+  if(y>191)continue;
+  const prev=roof[p];roof[p]=y;
+  if(prev>=0&&prev-y<5&&y>96)continue;
+  if(prev<0&&y>179)continue
+ }
  if(caves&&top[p]<0){
  if(kind[id]===1)continue;
  const r=roof[p];roof[p]=y;
@@ -425,7 +432,7 @@ async function scan(f,emit,focus,stopped,options={},cache=new Map()){
  const [a,b]=queue[i].split(',').map(Number),dist=(a*512+256-x)**2+(b*512+256-z)**2;
  if(dist<best){best=dist;pos=i}
  }
- const key=queue.splice(pos,1)[0],builder=mode==='underground'?underground13():surfaceBuilder(mode,y),before=errors;
+ const key=queue.splice(pos,1)[0],builder=mode==='underground'?underground13():surfaceBuilder(mode,y,dim==='the_nether'),before=errors;
  let dirty=null,mesh=null;
  try{
  const cached=previous?undefined:cache.get(key);
@@ -472,7 +479,7 @@ const plants=new Set(),glassIds=new Set();
 function block(name){
  if(/^(air|cave_air|void_air|structure_void|light|barrier)$/.test(name))return 0;
  if(!ids.has(name)){ids.set(name,names.length);
- if(/^(short_grass|tall_grass|fern|large_fern|poppy|dandelion|cornflower|azure_bluet|blue_orchid|oxeye_daisy|allium|lily_of_the_valley|dead_bush|wheat|carrots|potatoes|beetroots|sweet_berry_bush|torch|sugar_cane|bamboo|.*_sapling|.*_tulip)$/.test(name))plants.add(names.length);
+ if(/^(leaf_litter|wildflowers|pink_petals|vine|glow_lichen|pale_hanging_moss|bush|firefly_bush|red_shrub|open_eyeblossom|red_mushroom|brown_mushroom|sunflower|rose_bush|lilac|peony|wall_torch|crimson_roots|warped_roots|nether_sprouts|short_grass|tall_grass|fern|large_fern|poppy|dandelion|cornflower|azure_bluet|blue_orchid|oxeye_daisy|allium|lily_of_the_valley|dead_bush|wheat|carrots|potatoes|beetroots|sweet_berry_bush|torch|sugar_cane|bamboo|.*_sapling|.*_tulip)$/.test(name))plants.add(names.length);
  if(/glass/.test(name))glassIds.add(names.length);
  names.push(name)}
  return ids.get(name)
@@ -485,9 +492,18 @@ function put(x,y,z,c){
  const j=z*N+x;data[(y+64)*N*N+j]=c;heights[j]=Math.max(y+64,heights[j])
 }
 function candidates(n,face){
+ if(n.endsWith('_wall_sign'))return candidates(n.replace('_wall_sign','_planks'),face);
+ const plain=n.replace(/^waxed_/,'').replace(/^infested_/,'');
+ if(plain!==n)return [n,...candidates(plain,face)];
+ const matched=n.match(/^(.+)_(wall|stairs|slab|fence_gate|fence|pressure_plate|button|sign|wall_sign)$/);
+ const parent=matched?.[1],root=parent?.replace(/_(brick|tile)$/,'_$1s');
+ if(parent==='purpur'||parent==='quartz')return candidates(parent+'_block',face);
+ if(parent==='smooth_quartz'||parent==='smooth_sandstone'||parent==='smooth_red_sandstone')return candidates(parent,face);
+ const other=({glass_pane:'glass',bubble_column:'water_still',smooth_sandstone:'sandstone_top',smooth_red_sandstone:'red_sandstone_top',smooth_quartz:'quartz_block_bottom',quartz_block:face?'quartz_block_side':'quartz_block_top',grass_path:'dirt_path_top',podzol:face?'podzol_side':'podzol_top',mycelium:face?'mycelium_side':'mycelium_top',wall_torch:'torch',wheat:'wheat_stage7',potatoes:'potatoes_stage3',carrots:'carrots_stage3',beetroots:'beetroots_stage3',bamboo:'bamboo_stalk',sugar_cane:'sugar_cane',crimson_nylium:face?'crimson_nylium_side':'crimson_nylium',warped_nylium:face?'warped_nylium_side':'warped_nylium',nether_portal:'nether_portal',jack_o_lantern:face?'jack_o_lantern':'pumpkin_top',campfire:'campfire_log',tall_grass:'tall_grass_bottom',large_fern:'large_fern_bottom',lily_pad:'lily_pad',end_stone_bricks:'end_stone_bricks'})[n];
+
  const base=n.replace(/_(stairs|slab|fence|fence_gate|button|pressure_plate)$/,'');
  const alias=({snow_block:'snow',snow:'snow',dirt_path:face?'dirt_path_side':'dirt_path_top',bricks:'bricks',magma_block:'magma',farmland:face?'dirt':'farmland',crafting_table:face?'crafting_table_side':'crafting_table_top',furnace:face?'furnace_front':'furnace_top',cactus:face?'cactus_side':'cactus_top',barrel:face?'barrel_side':'barrel_top',chest:'oak_planks',torch:'torch',hay_block:face?'hay_block_side':'hay_block_top',smooth_stone_slab:'smooth_stone',grass_block:face?'grass_block_side':'grass_block_top'})[n];
- return [alias,n==='water'?'water_still':n==='lava'?'lava_still':n==='grass_block'?(face?'grass_block_side':'grass_block_top'):n.endsWith('_wood')?n.replace(/_wood$/,'_log'):n.endsWith('_door')?n+'_bottom':n==='dirt_path'?(face?'dirt_path_side':'dirt_path_top'):'',n+(face?'_side':'_top'),n,base+'_planks',base,base+'s',base.replace(/_brick$/,'_bricks'),base.replace(/_tile$/,'_tiles')]
+ return [other,alias,n.endsWith('_carpet')?n.replace('_carpet','_wool'):n.endsWith('glass_pane')?n.slice(0,-5):'',root==='brick'?'bricks':root,root?root+'_planks':'',n==='water'?'water_still':n==='lava'?'lava_still':n==='grass_block'?(face?'grass_block_side':'grass_block_top'):n.endsWith('_wood')?n.replace(/_wood$/,'_log'):n.endsWith('_door')?n+'_bottom':n==='dirt_path'?(face?'dirt_path_side':'dirt_path_top'):'',n+(face?'_side':'_top'),n,base+'_planks',base,base+'s',base.replace(/_brick$/,'_bricks'),base.replace(/_tile$/,'_tiles'),n+'_bottom'].filter(Boolean)
 }
 async function textures(){
  let count=0;
@@ -515,7 +531,10 @@ async function textures(){
  }
  count++
  }
- if(files.size)$('note').textContent=count?'Текстуры · '+packs.size+' файлов · '+hd11.size+' в HD':'Нет совпадений для этого участка';
+ if(files.size){
+ let matched=0;for(const id of used)if([0,1].every(face=>candidates(names[id],face).some(t=>packs.has(t))))matched++;
+ $('note').textContent='Пак · '+matched+' из '+used.size+' материалов целиком · HD-файлов '+hd11.size+' · остальные грани встроенные'
+ }
  sprites.clear();mips11.clear()
 }
 // Inverse projection for three half-open faces. Exactly 64 pixels per face.
@@ -546,6 +565,57 @@ function queueDetail(){
  if((cut||!surfaces)&&zoom>=.34&&zoom*devicePixelRatio>=.88)detailTimer=setTimeout(refine,140)
 }
 function pigment(n){
+ if(/_ore$/.test(n))return n.startsWith('deepslate')?0x47484e:n.startsWith('nether')?0x743838:0x81817e;
+ if(/purpur/.test(n))return 0xad7caf;
+ if(/chorus/.test(n))return n==='chorus_flower'?0xa285aa:0x644669;
+ if(/end_stone/.test(n))return 0xe0e3ac;
+ if(/end_portal|gateway|ender_chest/.test(n))return 0x172431;
+ if(/end_rod/.test(n))return 0xfff8de;
+ if(/sculk/.test(n))return 0x0c3038;
+ if(/tuff/.test(n))return 0x696f68;
+ if(/basalt/.test(n))return 0x56535b;
+ if(/blackstone/.test(n))return 0x352d38;
+ if(/soul_sand|soul_soil/.test(n))return 0x594539;
+ if(/ancient_debris/.test(n))return 0x835847;
+ if(/warped/.test(n))return 0x178882;
+ if(/crimson|nether_wart/.test(n))return 0x942137;
+ if(/nether_portal/.test(n))return 0x802bc8;
+ if(/copper/.test(n))return /oxidized/.test(n)?0x51ae90:/weathered/.test(n)?0x69977f:/exposed/.test(n)?0xa27660:0xc57554;
+ if(/cinnabar/.test(n))return 0xac4531;
+ if(/sulfur/.test(n))return 0xd3b74c;
+ if(/pale_oak_leaves/.test(n))return 0xa6afa1;
+ if(/pale_oak/.test(n))return /log/.test(n)?0x655c58:0xe6dfd4;
+ if(/pale_moss/.test(n))return 0x828b80;
+ if(/poplar_leaves/.test(n))return n.startsWith('red')?0xb94324:n.startsWith('orange')?0xe07621:0xe4b43c;
+ if(/podzol/.test(n))return 0x795337;
+ if(/mycelium/.test(n))return 0x89778a;
+ if(/pumpkin/.test(n))return 0xd68023;
+ if(/melon/.test(n))return 0x94a32b;
+ if(/bamboo/.test(n))return 0x83a332;
+ if(/dripstone/.test(n))return 0x906e5c;
+ if(/clay/.test(n))return 0xa3aabc;
+ if(/gold_block|bell/.test(n))return 0xf9d535;
+ if(/hay_block/.test(n))return 0xccaa2c;
+ if(/raw_iron/.test(n))return 0xb99b80;
+ if(/grass_block/.test(n))return 0x729948;
+ if(/^(stone|infested_stone|stone_slab|smooth_stone_slab)$/.test(n))return 0x818280;
+ if(/furnace|smoker|stonecutter|dispenser|grindstone/.test(n))return 0x747477;
+ if(/bone_block|dried_ghast/.test(n))return 0xe0dbc2;
+ if(/fire|campfire/.test(n))return n.includes('soul')?0x57dfea:0xff8929;
+ if(/magma_block/.test(n))return 0xcb5518;
+ if(/azalea|dripleaf|lily_pad/.test(n))return 0x508139;
+ if(/rail|iron_bars|iron_chain|hopper|brewing_stand/.test(n))return 0x626266;
+ if(/spawner|vault|dragon_wall_head/.test(n))return 0x283035;
+ if(/cocoa|ladder|cartography_table|fletching_table|shelf_mushroom|potted/.test(n))return 0x995c32;
+ if(/straw_bed/.test(n))return 0xc49954;
+ if(/spore_blossom/.test(n))return 0xd9629c;
+ if(/cobweb/.test(n))return 0xeeeeef;
+ if(/wall_banner/.test(n))return 0xb747bb;
+ if(/brown_mushroom_block/.test(n))return 0x977159;
+ if(/mushroom_stem/.test(n))return 0xd3c7aa;
+ if(/chest|crafting_table|bookshelf|composter|bee_nest|lectern/.test(n))return 0xae7841;
+ if(/(^|_)bed$/.test(n))n=n.replace('_bed','_wool');
+
  const woods={dark_oak:0x604125,spruce:0x956940,birch:0xe2cf94,jungle:0xb77a54,acacia:0xba5b35,mangrove:0x91423a,cherry:0xebbdba,oak:0xc79a5b,crimson:0x853d60,warped:0x317d76,bamboo:0xc3b051};
  const dye={white:0xebeae6,light_gray:0xa3a09a,gray:0x51555b,black:0x28272b,brown:0x714c34,orange:0xe27a29,red:0xb53731,yellow:0xf2bd26,green:0x62792a,lime:0x80bc32,cyan:0x258b97,light_blue:0x53b8db,blue:0x414795,purple:0x793aa8,magenta:0xbb4cb3,pink:0xf69db9};
  if(n==='bricks')return 0xab5842;
@@ -599,17 +669,54 @@ function sprite(id,face,shade,variant=0){
  let rgb=base,mul=.94+.12*fine,add=0;
  if(tex&&tex[i*4+3]>0){
  rgb=[0,1,2].map(k=>tex[i*4+k]*(tint?base[k]/154:1));mul=1;
- if(leaf)mul*=.95+.07*variant;
+ if(leaf)mul*=.95+.036*variant;
  if(n==='grass_block'&&face&&packs.has('grass_block_side_overlay')){
  const over=packs.get('grass_block_side_overlay'),weight=over[i*4+3]/255;
  for(let k=0;k<3;k++)rgb[k]=rgb[k]*(1-weight)+over[i*4+k]*base[k]*weight/170
  }
+ }else if(/iron_bars|ladder|rail|spawner|vault|iron_chain/.test(n)){
+ const bar=x<2||x>13||y%5===0;
+ mul=bar?1.29+.13*fine:.53+.22*cluster;
+ if(!bar&&/spawner|vault/.test(n)&&fine>.82)rgb=[220,123,51]
+ }else if(/fire$/.test(n)){
+ mul=.75+.39*cluster;
+ if(y>10&&fine>.5)add=56
+ }else if(n==='bedrock'){
+ mul=.48+1.02*cluster+.56*fine
+ }else if(/_ore$/.test(n)){
+ const vein=grain((x+variant)>>2,(y+(x>>2))>>2,seed);
+ const metal=n.includes('diamond')?[66,223,222]:n.includes('gold')?[250,199,49]:n.includes('iron')?[217,175,144]:n.includes('emerald')?[24,207,122]:n.includes('redstone')?[213,38,27]:n.includes('lapis')?[43,88,191]:n.includes('copper')?(fine>.55?[70,173,142]:[230,136,90]):n.includes('quartz')?[242,225,210]:[40,40,43];
+ mul=.77+.16*large+.19*cluster+.14*fine;
+ if((vein>.64&&cluster>.46)||(cluster>.91&&fine>.25)){rgb=metal;mul=.8+.39*fine;if(y%3===0)add=14}
+ }else if(/purpur|copper|gold_block|iron_block/.test(n)){
+ const d=Math.min(x,y,15-x,15-y);
+ mul=d===0?.77:d===1?1.13:.92+.1*large+.07*fine;
+ if(n.includes('cut_copper')&&(x%8===0||y%8===0))mul*=.72;
+ if(n.includes('pillar')&&face)mul*=.85+.24*grain(x,1)
+ }else if(/chorus|end_stone|soul_sand|sculk|obsidian|amethyst|netherrack|basalt|ancient_debris|blackstone/.test(n)){
+ mul=.66+.34*cluster+.22*large+.14*fine;
+ if(n==='end_stone')mul=cluster<.15?.76+.15*fine:.91+.1*fine+.06*large;
+ if(n.includes('chorus')&&((x%8===0)||y===0))mul*=.63;
+ if(n.includes('sculk')&&fine>.92)rgb=[30,184,175];
+ if(n.includes('amethyst')&&fine>.91)add=53
+ }else if(/chest|barrel|bookshelf|crafting_table|furnace|smoker|dispenser/.test(n)){
+ const frame=x<2||x>13||y<2||y>13;
+ mul=frame?.49:.84+.23*cluster+.09*fine;
+ if(n.includes('chest')&&face){
+ if(y===5)mul=.29;if(face===1&&x>=7&&x<=8&&y>=4&&y<=8){rgb=[209,208,190];mul=1}
+ }else if(n==='bookshelf'&&face&&y%7>1&&!frame)rgb=[[142,54,38],[75,104,59],[54,82,115],[219,169,75]][Math.floor(grain(x>>1,y>>3)*4)];
+ else if(n==='crafting_table'&&!face&&((x-2)%4===0||(y-2)%4===0))mul=.36;
+ else if(/smoker|furnace|dispenser/.test(n)&&face===1&&x>2&&x<13&&(y===4||y>8&&y<14))mul=.25
+ }else if(/pumpkin|melon|hay_block|bamboo/.test(n)){
+ mul=.79+.28*grain(x>>1,1)+.12*fine;if(n==='hay_block'&&face&&(y===3||y===12))rgb=[148,51,31]
+ }else if(/red_mushroom_block|brown_mushroom_block|mushroom_stem/.test(n)){
+ rgb=n.startsWith('red')?(x%6<2&&y%6<2?[245,225,191]:[190,45,37]):n.startsWith('brown')?[156,122,98]:[213,206,183]
  }else if(leaf){
  const edge=grain((x+(y>>2))>>2,(y+(x>>2))>>2,seed);
  mul=(tex?.42:.47+.42*cluster+.19*fine+.38*edge)*(.94+.04*variant);
- if(edge>.59&&y%4===0)add=16;
+ if(edge>.59&&y%4===0)add=10;
  if(edge<.18&&fine<.32)mul*=.68;
- if(fine>.87&&cluster>.58)add=22
+ if(fine>.87&&cluster>.58)add=16
  }else if(grass){
  if(face&&y>2+Math.floor(grain(x>>1,0,seed)*4)){
  rgb=[135,94,65];mul=.72+.31*fine+.21*cluster;if(fine>.96)rgb=[150,145,132]
@@ -617,7 +724,7 @@ function sprite(id,face,shade,variant=0){
  }else if(liquid){
  let crest=grain(x>>2,y,seed);
  mul=.84+.12*large+.1*cluster;
- if(crest>.93)add=27*crest;
+ if(crest>.93)add=19*crest;
  if(shade===2||shade===3)rgb=[38,106,174];else rgb=[55,168,212]
  }else if(wood){
  let row=y>>2,seam=(x+row*5)%16;
@@ -654,7 +761,7 @@ function sprite(id,face,shade,variant=0){
  else if(u===1||y%h===1)mul+=.14
  }else if(stone||/dirt|sand/.test(n)){
  mul=.76+.18*large+.22*cluster+.10*fine;
- if(n.includes('ore')&&cluster>.72)rgb=/diamond/.test(n)?[82,220,224]:/gold/.test(n)?[244,199,61]:/iron/.test(n)?[211,168,132]:/redstone/.test(n)?[184,49,36]:[52,52,58]
+ if(n.startsWith('mossy_')&&cluster>.56)rgb=[80,109,63]
  }else if(n.includes('glass')){
  mul=(x===0||x===15||y===0||y===15)?1.18:.8;
  if((x+y)%13===1)add=48
@@ -665,22 +772,25 @@ function sprite(id,face,shade,variant=0){
  let channel=(rgb[k]*mul+add)*exposure;
  if(shade===1||shade===3)channel=channel*[.94,1,1.13][k]+[2,4,8][k];
  else if(!face)channel*=[1.035,1,.96][k];
- if(/lantern|glowstone|torch|lava/.test(n))channel=Math.max(channel,rgb[k]*.95);
+ if(/lantern|glowstone|torch|lava|fire$/.test(n))channel=Math.max(channel,rgb[k]*.95);
  packed|=Math.min(255,Math.round(channel))<<(k*8)
  }
  out[i]=0xff000000|packed
  }
  sprites.set(key,out);return out
 }
-function flora(name,variant,x,y){
- const tex=packs.get(name)||packs.get(name+'_bottom');
+function flora(name,variant,x,y,tex=packs.get(name)||packs.get(name+'_bottom')){
  const i=(y*16+x)*4;
  if(tex){
  if(tex[i+3]<64)return 0;
  const tint=/grass|fern/.test(name);
  return 0xff000000|(tex[i]*(tint?.65:1)|0)|((tex[i+1]*(tint?.94:1)|0)<<8)|((tex[i+2]*(tint?.35:1)|0)<<16)
  }
- const flower=/poppy|tulip|daisy|dandelion|orchid|allium|bluet|lily|cornflower/.test(name);
+ if(/torch/.test(name))return x>=7&&x<=8&&y>4?(y<9?0xff58dbff:0xff386487):0;
+ if(name==='bamboo')return x>=6&&x<=9?(y%8?0xff399c89:0xff2e7356):0;
+ if(/vine|hanging_moss/.test(name))return grain(x>>1,variant)>.52&&grain(x,y)>.23?0xff367347:0;
+ if(/mushroom/.test(name))return Math.abs(x-8)<4&&y>8&&y<12?(name.startsWith('red')?0xff273fbf:0xff567599):x===8&&y>=12?0xffb9d7df:0;
+ const flower=/sunflower|peony|lilac|rose_bush|poppy|tulip|daisy|dandelion|orchid|allium|bluet|lily|cornflower/.test(name);
  if(flower&&Math.abs(x-8)+Math.abs(y-5)<4)return name==='dandelion'?0xff44daff:/cornflower|orchid/.test(name)?0xfff29c65:/poppy|tulip/.test(name)?0xff384dee:0xffe4ffff;
  if(flower&&x===8&&y>=5)return 0xff348455;
  const u=x+Math.round((8-x)*(15-y)*.045);
@@ -777,10 +887,10 @@ function render(part=null){
 const chunks11=new Map(),climate11=[
  [1,1,1],[.83,.84,.85],[.79,.94,1.15],[1.26,1,.72],[.74,1.05,.86],[1.02,1.06,1.12],[.78,.85,.93],[.88,.97,.94]
 ];
-const sea11=[[53,151,187],[67,128,123],[57,128,169],[63,177,178],[32,186,185],[59,161,191],[51,135,164],[48,147,181]];
+const sea11=[[52,148,180],[67,128,123],[57,128,169],[63,177,178],[32,186,185],[59,161,191],[51,135,164],[48,147,181]];
 function illuminate(c){
  if(c.light)return c.light;
- const result=c.light=new Uint8Array(256*4),chunks=[];
+ const result=c.light=new Uint8Array(256*5),chunks=[];
  for(let z=-1;z<=1;z++)for(let x=-1;x<=1;x++)chunks.push(chunks11.get([c.x+x*16,c.z+z*16].join())?.env);
  const read=(x,z)=>chunks[((z+16)>>4)*3+((x+16)>>4)]?.[(z&15)*16+(x&15)]||0;
  for(let j=0;j<256;j++){
@@ -803,8 +913,10 @@ function illuminate(c){
  cover+=Math.min(1,Math.max(0,(f&511)-h));
  if(f>>12)moist++
  }
- const i=j*4;
- result[i]=Math.round(255*(1-shadow*.36)*(1-cover*.065));
+ const i=j*5;
+ const edge=(a,b)=>Math.min(3,Math.max(0,(read(a,b)&511)-h));
+ result[i+4]=edge(x+1,z)|(edge(x,z+1)<<2)|(edge(x-1,z)<<4)|(edge(x,z-1)<<6);
+ result[i]=Math.round(255*(1-shadow*.38)*(1-cover*.038));
  const wx=x+c.x-8,wz=z+c.z-8;
  const tone=1+.039*Math.sin(wx*.17+wz*.094)+.025*Math.cos(wz*.39-wx*.071)-moist*.018;
  result[i+1]=Math.round(rr/wt*tone*155);
@@ -972,9 +1084,18 @@ function drawLandscape(context,W,B,L,U,unit,lists){
  let px=cache.get(tag);
  if(!px){
  const plant=plants.has(id),arr=[];
- if(plant){
+ if(plant&&/^(leaf_litter|pink_petals|wildflowers|glow_lichen)$/.test(names[id])){
+ const name=names[id],texture=packs.get(name);
+ for(const [x,y,i,u,v] of grid[0]){
+ const q=grain(Math.floor(u*8),Math.floor(v*8),variant),k=i*4;
+ if(texture?texture[k+3]<100:q<.81)continue;
+ const col=texture?0xff000000|texture[k]|texture[k+1]<<8|texture[k+2]<<16:name==='leaf_litter'?(q>.91?0xff35699a:0xff396780):name==='pink_petals'?0xffcba5ff:name==='glow_lichen'?0xff95afa1:0xffc5ecff;
+ arr.push(x,y+unit-1,col)
+ }
+  }else if(plant){
+ const tex=packs.get(candidates(names[id],0).find(k=>packs.has(k)))||null;
  for(let y=0;y<unit*1.5;y++)for(let x=0;x<unit*1.25;x++){
- const col=flora(names[id],variant,Math.floor(x*12.8/unit),Math.floor(y*10.66/unit));
+ const col=flora(names[id],variant,Math.floor(x*12.8/unit),Math.floor(y*10.66/unit),tex);
  if(col)arr.push(x+Math.floor(unit*.375),y,col)
  }
  }else{
@@ -983,23 +1104,33 @@ function drawLandscape(context,W,B,L,U,unit,lists){
  }
  px=new Uint32Array(arr);if(cache.size>360)cache.clear();cache.set(tag,px)
  }
- const f=column*4,brightness=sun&&!emissive11[id]?wall14||lighting[f]/255:1;
+ const f=column*5,brightness=sun&&!emissive11[id]?wall14||lighting[f]/255:1;
  const tint=green11[id]&&(!face||names[id]!=='grass_block');
  let red=brightness,green=.94*brightness+.06,blue=.78*brightness+.22;
  if(tint){red*=lighting[f+1]/155;green*=lighting[f+2]/155;blue*=lighting[f+3]/155}
  let alpha=glassIds.has(id)?.46:1;
  if(id===water){
  const depth=Math.max(1,env>>>12),k=1-Math.exp(-depth*.235),rgb=sea11[(env>>9)&7];
- const ripple=.99+.028*Math.sin(wx*.46+wz*.18)+.015*Math.cos(wx*.28-wz*.92);
+ const ripple=.975+.034*Math.sin(wx*.19+wz*.08)+.017*Math.cos(wx*.28-wz*.31)+.024*Math.sin(wx*.62-wz*.34);
+ const shallow=Math.max(0,1-depth/5);
+ green*=1+.09*shallow;blue*=1+.05*shallow;
  red*=ripple*(rgb[0]*(1-k)+27*k)/54;
  green*=ripple*(rgb[1]*(1-k)+80*k)/155;
  blue*=ripple*(rgb[2]*(1-k)+143*k)/192;
  alpha=.59+.4*k
  }
+ const ao=sun&&!face&&!emissive11[id]&&unit>=4&&!plants.has(id)?lighting[f+4]:0;
+ const edge=((ao>>>((4-rot)%4*2))|(ao<<(rot*2)))&255;
  for(let q=0;q<px.length;q+=3){
  const x=bx+px[q],y=by+px[q+1];if(x<0||x>=W||y<0||y>=B)continue;
  const pos=y*W+x,col=px[q+2],bg=out[pos];
  let R=(col&255)*red,G=((col>>8)&255)*green,Bc=((col>>16)&255)*blue;
+ if(ao){
+ const u=(px[q]+.5-unit)*.5/unit,v=(px[q+1]+.5)/unit,a=u+v,b=v-u;
+ const dark=Math.max(0,(a-.5)*(edge&3),(.5-a)*((edge>>4)&3),(b-.5)*((edge>>2)&3),(.5-b)*(edge>>6));
+ const k=1-.18*dark*dark;
+ R*=k;G*=k;Bc*=.1+.9*k
+ }
  if(ore[id]){const o=ore[id];R=R*.28+(o&255)*.72;G=G*.28+(o>>8&255)*.72;Bc=Bc*.28+(o>>16&255)*.72}
  if(alpha<1&&bg){
  R=R*alpha+(bg&255)*(1-alpha);G=G*alpha+((bg>>8)&255)*(1-alpha);Bc=Bc*alpha+((bg>>16)&255)*(1-alpha)
@@ -1138,6 +1269,7 @@ function merge12(m,refresh=false){
  addSurface(m.key,m.mesh);
  const list=landscape.get(m.key);
  for(const c of kept){list.push(c);surfaces++}
+ if(kept.length)list.sort((a,b)=>a.j-b.j);
  const width=source.size<=96?512:source.size<=384?256:128,step=512/width;
  const tile=new Uint16Array(2*width*width);
  for(const c of list){
@@ -1514,7 +1646,7 @@ function sync12(){
  $('ore12').setAttribute('aria-pressed',ores12);
  $('filter13').hidden=!ores12;$('filter13').value=filter13;
  $('dim12').value=dimension12;
- $('legend12').textContent=mode12==='surface'?'Поверхность всего мира':ores12?'Руды на всех глубинах · Нажми на отметку':'Синие ходы глубже, светлые выше · Нажми на ход';
+ $('legend12').textContent=mode12==='surface'?(dimension12==='the_nether'?'Незер · проходы под крышей':'Поверхность всего мира'):ores12?'Руды на всех глубинах · Нажми на отметку':'Синие ходы глубже, светлые выше · Нажми на ход';
  $('layers12').hidden=!activeZip
 }
 function layer12(next,ore=false){

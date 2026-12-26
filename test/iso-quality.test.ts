@@ -185,3 +185,28 @@ test('ISO 1.4 renders deep exterior blocks and voids only on exposed boundaries'
  assert.ok(edge.some(w=>(w&511)===33&&palette[w>>>16]==='diamond_ore'));
  assert.ok(!at(31).some(w=>(w&511)<64));
 });
+
+test('ISO 1.5 maps pack filenames for copper, glass, crops and building materials',()=>{
+ const get=runInNewContext(between('function candidates(', 'async function textures(')+';candidates');
+ for(const [name,expected] of [['waxed_oxidized_cut_copper_stairs','oxidized_cut_copper'],['glass_pane','glass'],['red_stained_glass_pane','red_stained_glass'],['wheat','wheat_stage7'],['oak_fence','oak_planks'],['purpur_stairs','purpur_block'],['deepslate_tile_wall','deepslate_tiles'],['white_carpet','white_wool']]){
+  assert.ok(get(name,0).includes(expected),name);
+ }
+});
+test('ISO 1.5 Nether overview selects air under the roof and preserves actual floor',()=>{
+ const build=runInNewContext(between('function surfaceBuilder(', 'function sample(')+';surfaceBuilder');
+ const root={sections:[{Y:7,block_states:{palette:['bedrock']}},{Y:3,block_states:{palette:['netherrack']}}]};
+ for(const below of [true,false]){
+  const b=build('surface',319,below);b.add(root,0);
+  const {chunks,palette}=b.finish(),c=chunks[0],top=c.faces[c.starts[1]-1];
+  assert.equal(palette[top>>>16],below?'netherrack':'bedrock');
+  assert.equal(top&511,below?127:191);
+ }
+});
+test('ISO 1.5 resource pack overrides built-in texture without corrupting variants',()=>{
+ const packs=new Map(),sprites=new Map(),names=['waxed_oxidized_cut_copper_stairs','purpur_block','deepslate_lapis_ore','deepslate_emerald_ore'];
+ const sprite=runInNewContext(between('function candidates(', 'async function textures(')+between('function pigment(', 'function flora(')+';sprite',{packs,sprites,names});
+ const original=sprite(0,0,0);assert.notDeepEqual(sprite(2,0,0),sprite(3,0,0));
+ assert.notDeepEqual(sprite(1,0,0),original);
+ packs.set('oxidized_cut_copper',new Uint8Array(1024).fill(255));sprites.clear();
+ assert.notDeepEqual(sprite(0,0,0),original);
+});
