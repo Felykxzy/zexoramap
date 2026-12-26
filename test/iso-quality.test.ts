@@ -53,3 +53,29 @@ test('29 sparse regions fit on phone and desktop at all four angles',()=>{
     }
   }
 });
+
+test('ISO builds every saved chunk and culls interior faces at chunk boundaries',()=>{
+  const build=runInNewContext(between('function surfaceBuilder()', 'function sample(')+';surfaceBuilder');
+  const builder=build();
+  const solid={sections:[{Y:0,block_states:{palette:['stone']}}]};
+  for(const j of [0,1,31,1023]) builder.add(solid,j);
+  const {chunks}=builder.finish();
+  assert.deepEqual(Array.from(chunks,(c:{j:number})=>c.j),[0,1,31,1023]);
+  const col=8*16+15;
+  const flags=(k:number)=>chunks[k].faces[chunks[k].starts[col+1]-1]>>>9&31;
+  assert.equal(flags(0),16);
+  assert.equal(flags(1),17);
+  assert.equal(flags(2),17);
+});
+test('the atlas retains negative-Y materials, including isolated pillars under air',()=>{
+  const build=runInNewContext(between('function surfaceBuilder()', 'function sample(')+';surfaceBuilder');
+  const builder=build();
+  const data=new DataView(new ArrayBuffer(2048));
+  data.setUint32(4,1);
+  builder.add({sections:[{Y:-4,block_states:{palette:['air','oak_log'],data}}]},0);
+  const {palette,chunks}=builder.finish();
+  const face=chunks[0].faces[0];
+  assert.equal(palette[face>>>16],'oak_log');
+  assert.equal(face&511,0);
+  assert.equal(face>>>9&31,31);
+});

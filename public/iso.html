@@ -1,4 +1,4 @@
-<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 0.9</title>
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Zexora ISO 1.0</title>
 <style>
 html{color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;color:#f5f4ff;background:radial-gradient(ellipse at center,#283448,#0b101c);font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#121828ed;border:1px solid #ffffff24;padding:11px;border-radius:19px;width:max-content;max-width:96vw;box-shadow:0 7px 30px #0004}header{top:12px}footer{bottom:12px}b{letter-spacing:2px;margin:0 9px}em{color:#80e8c4;font-style:normal}button,input,label{font:inherit;color:inherit;background:#283349;border:0;border-radius:10px;padding:10px;cursor:pointer}input{width:88px;cursor:text}label,#go{background:#89f2cd;color:#10291f;font-weight:650}button:hover,label:hover{filter:brightness(1.2)}small{display:block;flex-basis:100%;text-align:center;color:#c6cfe4;max-width:630px}button:disabled{opacity:.5}
@@ -6,7 +6,7 @@ select{font:inherit;color:white;background:#283349;border:0;padding:10px;border-
 #aim{position:fixed;left:50%;top:50%;pointer-events:none;width:10px;height:10px;border:1.5px solid white;box-shadow:0 0 0 1px #0009;border-radius:50%;transform:translate(-50%,-50%);opacity:.8}#progress{color:#82dfc3}#progress:empty{display:none}#bar,#tools{backdrop-filter:blur(15px);gap:6px}#tools{max-width:96vw}#world{color:#87efcb;border:1px solid #539e8a}#bar small{flex-basis:100%}#bar{max-width:min(790px,96vw)}#bar input{width:78px}#bar input[type=file]{display:none}#note{font-size:11px}#aim{background:#0003}body{overflow:hidden}canvas:active{cursor:grabbing}button:focus-visible{outline:2px solid #87efcb}@media(max-width:580px){#bar{width:96vw}#bar small{font-size:11px}#bar input{width:68px}#tools{gap:4px}#tools button{font-size:12px;padding:8px 6px}#bar,#tools{border-radius:13px}}@media(max-width:540px){#bar{box-sizing:border-box;display:grid;grid-template-columns:auto auto auto auto;max-width:calc(100vw - 14px)}#bar b{grid-column:span 2;text-align:center}#bar small{grid-column:1/-1}#bar input{width:100%;min-width:0}#bar label{text-align:center}#bar .coord{display:flex;align-items:center;gap:4px}#bar .coord input{width:58px}#bar label,#bar button,#bar select{padding:7px 4px}}@media(max-width:365px){#bar{font-size:11px}#bar .coord input{width:43px}}@media(max-height:500px){#note{display:none}#bar,#tools{padding:4px;gap:3px}#bar small{font-size:10px}button,input,label,select{padding:5px 7px}}
 </style>
 <canvas id="view"></canvas><div hidden id=aim></div>
-<header id=bar><b>ZEXORA <em>ISO 0.9</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=note>Встроенные текстуры · для замены выбери JAR или ZIP</small></header>
+<header id=bar><b>ZEXORA <em>ISO 1.0</em></b><label>Открыть ZIP<input type=file id=file hidden accept=".zip,.mca"></label><label id=packLabel>Текстуры<input type=file id=pack hidden accept=".zip,.jar"></label><select id=size title="Размер 3D и среза. Изометрия охватывает весь мир"><option>96</option><option selected>192</option></select><span class=coord>X <input id=x type=number value=0></span><span class=coord>Z <input id=z type=number value=0></span><button id=go>Показать</button><small id=msg>Демо · Выбери ZIP обычного мира Java или r.X.Z.mca. Файл останется на устройстве.</small><small id=progress></small><small id=note>ISO • Весь мир  /  3D • 96 или 192 блока  /  Текстуры • JAR или ZIP</small></header>
 <footer id=tools><button id=left>↶ 90°</button><button id=minus>−</button><button id=reset>По центру</button><button id=plus>+</button><button id=right>↷ 90°</button><button id=openVolume>3D · Пещеры</button><button id=cut aria-pressed="false">Разрез</button><button id=sun aria-pressed="true">Тени</button><button id=world disabled>Весь мир</button><button id=png>PNG ↓</button></footer>
 <style>
 #volume{margin:0;padding:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:#0c1420;color:#eef4ff;border:0}
@@ -133,8 +133,86 @@ async function load(regions,x,z,put){
  }
  return {ok,bad,issue}
 }
-// Independent overview pass. Sample the top solid block on a 4x4 grid per chunk.
-function sample(root,tile,cx,cz,layers){
+// Keep the surface layers of one region while assembling the four views.
+function surfaceBuilder(){
+ const columns=new Map(),palette=['air'],lookup=new Map(),kind=[1];
+ function identify(v){
+ const name=(typeof v==='string'?v:v.id??v.Name??v.name??v['']??'air').replace(/^minecraft:/,'');
+ if(/^(air|cave_air|void_air|light|structure_void|barrier)$/.test(name))return 0;
+ if(!lookup.has(name)){
+ lookup.set(name,palette.length);palette.push(name);
+ kind.push(name==='water'?2:/glass/.test(name)?3:/^(short_grass|tall_grass|fern|large_fern|poppy|dandelion|cornflower|azure_bluet|blue_orchid|oxeye_daisy|allium|lily_of_the_valley|dead_bush|wheat|carrots|potatoes|beetroots|sweet_berry_bush|torch|sugar_cane|bamboo|.*_sapling|.*_tulip)$/.test(name)?1:0)
+ }
+ return lookup.get(name)
+ }
+ const D=48;
+ function add(root,j){
+ const top=new Int16Array(256).fill(-1),blocks=new Uint16Array(256*D);
+ let stop=384;
+ for(const s of [...root.sections].sort((a,b)=>b.Y-a.Y)){
+ const a=s.block_states,y0=s.Y*16+64;
+ if(y0<0||y0>=384||!a?.palette?.length)continue;
+ if(y0+15<stop-D&&stop!==384)break;
+ const pal=a.palette.map(identify);
+ if(pal.length===1&&!pal[0])continue;
+ const bits=Math.max(4,Math.ceil(Math.log2(pal.length))),per=Math.floor(64/bits),mask=(1<<bits)-1;
+ for(let i=4095;i>=0;i--){
+ const p=i&255,y=y0+(i>>8);
+ if(top[p]>=y+D)continue;
+ let id=pal[0];
+ if(pal.length>1){
+ const w=Math.floor(i/per)*8,k=i%per*bits;
+ let n=k>=32?a.data.getUint32(w)>>>(k-32):a.data.getUint32(w+4)>>>k;
+ if(k<32&&k+bits>32)n|=a.data.getUint32(w)<<(32-k);
+ id=pal[n&mask]
+ }
+ if(!id)continue;
+ if(top[p]<0)top[p]=y;
+ blocks[p*D+top[p]-y]=id
+ }
+ stop=384;for(let h of top)stop=Math.min(stop,h)
+ }
+ columns.set(j,{top,blocks})
+ }
+ function finish(){
+ const chunks=[],buf=new Uint32Array(256*D);
+ for(const [j,c] of columns){
+ const starts=new Uint16Array(257);
+ let count=0,min=384,max=-1;
+ const nbs=[columns.get(j%32===31?-1:j+1),columns.get(j+32),columns.get(j%32?j-1:-1),columns.get(j-32)];
+ for(let p=0;p<256;p++){
+ starts[p]=count;
+ const h=c.top[p];if(h<0)continue;
+ const x=p%16,z=p>>4;
+ const adj=[x===15?nbs[0]:c,z===15?nbs[1]:c,x?c:nbs[2],z?c:nbs[3]],pos=[x===15?p-15:p+1,z===15?p-240:p+16,x?p-1:p+15,z?p-16:p+240];
+ let depth=12;
+ for(let f=0;f<4;f++)if(adj[f]&&adj[f].top[pos[f]]>=0)depth=Math.max(depth,h-adj[f].top[pos[f]]+2);
+ for(let d=Math.min(h,D-1,depth);d>=0;d--){
+ const id=c.blocks[p*D+d];if(!id)continue;
+ const y=h-d,above=d?c.blocks[p*D+d-1]:0;
+ let flags=kind[above]===1||(kind[above]&&above!==id)?16:0;
+ for(let f=0;f<4;f++){
+ const a=adj[f],q=pos[f],k=a?a.top[q]-y:-1;
+ const b=k<0?0:k>=D?1:a.blocks[q*D+k];
+ if(k<D&&(kind[b]===1||(kind[b]&&b!==id)))flags|=1<<f
+ }
+ if(!flags)continue;
+ let shade=0;
+ if(kind[id]===2&&d+5<D&&c.blocks[p*D+d+5]===id)shade=3;
+ else if(x&&z&&c.top[p-17]>y)shade=1;
+ else for(let f=0;f<4;f++)if(adj[f]?.top[pos[f]]>y+1){shade=2;break}
+ buf[count++]=(id<<16)|(shade<<14)|(flags<<9)|y;
+ min=Math.min(y,min);max=Math.max(y,max)
+ }}
+ starts[256]=count;
+ if(count)chunks.push({j,starts,faces:buf.slice(0,count),min,max})
+ }
+ return {palette,chunks}
+ }
+ return {add,finish}
+}
+
+function sample(root,tile,cx,cz){
  const width=Math.sqrt(tile.length/2),scale=512/width,n=16/scale;
  let remaining=n*n;
  for(const s of [...root.sections].sort((a,b)=>b.Y-a.Y)){
@@ -152,11 +230,6 @@ function sample(root,tile,cx,cz,layers){
  if(shift<32&&shift+bits>32)value|=a.data.getUint32(word)<<(32-shift);
  return pal[value&mask]
  }
- if(layers&&s.Y>=-4&&s.Y<20){
- for(let z=0;z<4;z++)for(let x=0;x<4;x++)for(let h=0;h<2;h++){
- const c=color((h*8+4)*256+(z*4+2)*16+x*4+2);
- if(c)layers[((cz*4+z)*128+cx*4+x)*48+2*(s.Y+4)+h]=((c>>16)&224)|((c>>11)&28)|((c>>6)&3)||1
- }}
  if(!remaining)continue;
  for(let z=0;z<n;z++)for(let x=0;x<n;x++){
  const j=((cz*n+z)*width+cx*n+x)*2;
@@ -166,7 +239,7 @@ function sample(root,tile,cx,cz,layers){
  const c=color(y*256+p);
  if(c){tile[j]=c;tile[j+1]=s.Y*16+y+64;remaining--;break}
  }}
- if(!remaining&&!layers)return
+ if(!remaining)return
  }
 }
 async function scan(f,emit,focus,stopped){
@@ -177,7 +250,7 @@ async function scan(f,emit,focus,stopped){
  let [a,b]=queue[i].split(',').map(Number),dist=(a*512+256-x)**2+(b*512+256-z)**2;
  if(dist<best){best=dist;pos=i}
  }
- const key=queue.splice(pos,1)[0],tile=new Uint32Array(2*(map.size<=64?512:map.size<=256?256:128)**2),layers=map.size<=96?new Uint8Array(16384*48):null;
+ const builder=surfaceBuilder(),key=queue.splice(pos,1)[0],tile=new Uint32Array(2*(map.size<=64?512:map.size<=256?256:128)**2);
  try{
  const b=await map.get(key)(),d=new DataView(b.buffer,b.byteOffset,b.length);
  for(let j=0;j<1024;j++){
@@ -186,12 +259,13 @@ async function scan(f,emit,focus,stopped){
  try{
  const mode=b[p+4],raw=b.subarray(p+5,p+4+d.getUint32(p));
  if(![1,2,3].includes(mode))throw Error();
- sample(nbt(mode===3?raw:await unpack(raw,mode===1?'gzip':'deflate',8e6)),tile,j%32,j>>5,layers)
+ const root=nbt(mode===3?raw:await unpack(raw,mode===1?'gzip':'deflate',8e6));
+ sample(root,tile,j%32,j>>5);builder.add(root,j)
  }catch{errors++}
  if(j%64===63)await new Promise(r=>setTimeout(r,0))
  }
  }catch{errors++}
- emit({key,tile,layers,done:++done,total:map.size,errors})
+ emit({key,tile,mesh:builder.finish(),done:++done,total:map.size,errors})
  }
 }
 
@@ -220,7 +294,7 @@ function candidates(n,face){
 }
 async function textures(){
  let count=0;
- const used=new Set();for(let i=0;i<data.length;i++)if(data[i])used.add(data[i]);
+ const used=new Set(materials);for(let i=0;i<data.length;i++)if(data[i])used.add(data[i]);
  const tmp=document.createElement('canvas');tmp.width=tmp.height=16;let c=tmp.getContext('2d');c.imageSmoothingEnabled=false;
  for(let id of used)for(let face of [0,1]){
  let k=candidates(names[id],face).find(n=>files.has(n));if(!k)continue;
@@ -263,7 +337,7 @@ function refine(){
 }
 function queueDetail(){
  clearTimeout(detailTimer);
- if(zoom>=.34&&zoom*devicePixelRatio>=.88)detailTimer=setTimeout(refine,140)
+ if((cut||!surfaces)&&zoom>=.34&&zoom*devicePixelRatio>=.88)detailTimer=setTimeout(refine,140)
 }
 function pigment(n){
  const woods={dark_oak:0x604125,spruce:0x956940,birch:0xe2cf94,jungle:0xb77a54,acacia:0xba5b35,mangrove:0x91423a,cherry:0xebbdba,oak:0xc79a5b,crimson:0x853d60,warped:0x317d76,bamboo:0xc3b051};
@@ -456,8 +530,124 @@ function render(part=null){
  }}
  context.putImageData(buf,0,0);if(part){crop=part;draw();return}queueDetail();const central=heights[axis(N/2,N/2)];plane=central>=0?central:128;mid=!cut&&central>=0?(hi-central)*8+N*4+4:(top+bottom)/2;extent=Math.max(1,2*(mid-top),2*(bottom-mid));draw()
 }
+// All chunks share a single projected pixel grid, independent of the 3D selection.
+const landscape=new Map(),materials=new Set(),sheet=document.createElement('canvas'),sheetCtx=sheet.getContext('2d');
+let surfaces=0,stamp=0,lastSheet=null;
+function addSurface(key,mesh){
+ if(!mesh)return;
+ const palette=mesh.palette.map(block),[rx,rz]=key.split(',').map(Number);
+ for(let id of palette)if(id)materials.add(id);
+ const list=mesh.chunks;
+ surfaces-=landscape.get(key)?.length||0;
+ for(let c of list){
+ c.x=rx*512+(c.j%32)*16+8;c.z=rz*512+(c.j>>5)*16+8;c.palette=palette
+ }
+ landscape.set(key,list);surfaces+=list.length;stamp++
+}
+const path10=[0,1,2,3].map(r=>Array.from({length:256},(_,i)=>{
+ const x=i%16,z=i>>4;return [i,(15-x)*16+z,255-i,x*16+15-z][r]
+}));
+const grids10=new Map();
+function worldSheet(r){
+ if(!surfaces||cut||zoom*r<.095)return false;
+ let unit=zoom*r>.82?16:zoom*r>.39?8:zoom*r>.19?4:2;
+ const width=innerWidth/zoom,height=innerHeight/zoom;
+ while(unit>2&&width*height*(unit/8)**2>11500000)unit/=2;
+ const s=unit/8;
+ if(width*height*s*s>17000000)return false;
+ const [cx,cz]=rotXZ(ox,oz),originX=innerWidth/2+dx-8*zoom*(cx-cz),originY=center()+dy+zoom*(8*plane-4*(cx+cz));
+ const left=-originX/zoom*s,up=-originY/zoom*s;
+ const key=[unit,stamp,sun,rot].join();
+ const drawSheet=()=>{
+ ctx.imageSmoothingEnabled=zoom*r<s;ctx.imageSmoothingQuality='high';
+ ctx.drawImage(sheet,(lastSheet.l-left)*zoom/s,(lastSheet.u-up)*zoom/s,sheet.width*zoom/s,sheet.height*zoom/s)
+ };
+ if(lastSheet?.key===key&&left>=lastSheet.l&&up>=lastSheet.u&&left+width*s<=lastSheet.l+sheet.width&&up+height*s<=lastSheet.u+sheet.height){drawSheet();return true}
+ const L=Math.floor(left)-80,U=Math.floor(up)-80,W=Math.ceil(width*s)+162,B=Math.ceil(height*s)+162;
+ sheet.width=W;sheet.height=B;
+ const image=drawLandscape(sheetCtx,W,B,L,U,unit,landscape.values());
+ sheetCtx.putImageData(image,0,0);lastSheet={key,l:L,u:U};drawSheet();return true
+}
+
+function drawLandscape(context,W,B,L,U,unit,lists){
+ const s=unit/8;
+ const image=context.createImageData(W,B),out=new Uint32Array(image.data.buffer),visible=[];
+ for(let list of lists)for(let c of list){
+ const [a,b]=rotXZ(c.x,c.z),x=(a-b)*unit-L,y=(a+b)*unit/2-U;
+ if(x+16*unit<0||x-16*unit>=W||y-(c.min-10)*unit<0||y-(c.max+10)*unit>=B)continue;
+ visible.push({x,y,c})
+ }
+ visible.sort((a,b)=>a.y-b.y||a.x-b.x);
+ if(!grids10.has(unit))grids10.set(unit,facets(s));
+ const grid=grids10.get(unit),order=path10[rot],right=1<<((4-rot)%4),leftFace=1<<((5-rot)%4);
+ const cache=new Map();
+ function paint(id,face,shade,variant,bx,by){
+ const tag=id*64+face*16+shade*4+variant;
+ let px=cache.get(tag);
+ if(!px){
+ const plant=plants.has(id),tile=sprite(id,face,shade,variant),arr=[];
+ if(plant){
+ for(let y=0;y<unit*1.5;y++)for(let x=0;x<unit*1.25;x++){
+ const col=flora(names[id],variant,Math.floor(x*12.8/unit),Math.floor(y*10.66/unit));
+ if(col)arr.push(x+Math.floor(unit*.375),y,col)
+ }
+ }else for(const [x,y,i] of grid[face])arr.push(x,y,tile[i]);
+ px=new Uint32Array(arr);cache.set(tag,px)
+ }
+ const alpha=id===water?(shade===3?.86:.56):glassIds.has(id)?.46:1;
+ for(let q=0;q<px.length;q+=3){
+ const x=bx+px[q],y=by+px[q+1];if(x<0||x>=W||y<0||y>=B)continue;
+ const pos=y*W+x,col=px[q+2],bg=out[pos];
+ if(alpha===1||!bg)out[pos]=col;
+ else{
+ let mix=0xff000000;
+ for(let k=0;k<24;k+=8)mix|=Math.round(((col>>>k)&255)*alpha+((bg>>>k)&255)*(1-alpha))<<k;
+ out[pos]=mix
+ }
+ }
+ }
+ for(const {x,y,c} of visible){
+ const {faces,starts,palette}=c;
+ for(let i=0;i<256;i++){
+ const j=order[i],a=i%16,b=i>>4,bx=x+(a-b-1)*unit;
+ if(bx>=W||bx+unit*2<=0)continue;
+ const sy=y+(a+b-16)*unit/2;
+ for(let q=starts[j];q<starts[j+1];q++){
+ const word=faces[q],h=word&511,by=sy-h*unit;
+ if(by>=B||by+2*unit<=0)continue;
+ const flags=word>>>9&31,id=palette[word>>>16],light=word>>>14&3,shade=sun||light===3?light:0;
+ if(!(flags&(right|leftFace|16)))continue;
+ const variant=grain(c.x-8+j%16,c.z-8+(j>>4),h)*4|0;
+ if(!plants.has(id)){
+ if(flags&leftFace)paint(id,1,shade,variant,bx,by);
+ if(flags&right)paint(id,2,shade,variant,bx,by)
+ }
+ if(flags&16)paint(id,0,shade,variant,bx,by)
+ }
+ }}
+ return image
+}
+// Downsample the same textured surfaces for the overview, including resource packs.
+function overviewTile(key,lod){
+ const id=rot+'|'+key+'|'+lod;
+ if(reliefCache.has(id)){const a=reliefCache.get(id);reliefCache.delete(id);reliefCache.set(id,a);return a}
+ const [rx,rz]=key.split(',').map(Number),[a,b]=rotXZ(rx*512+256,rz*512+256);
+ const tile=document.createElement('canvas');tile.width=2048;tile.height=1796;
+ const context=tile.getContext('2d');
+ context.putImageData(drawLandscape(context,2048,1796,(a-b)*2-1024,a+b-1280,2,[landscape.get(key)]),0,0);
+ let result=tile;
+ if(lod>1){
+ result=document.createElement('canvas');result.width=2048/lod;result.height=Math.ceil(1796/lod);
+ const small=result.getContext('2d');small.imageSmoothingQuality='high';small.drawImage(tile,0,0,result.width,result.height);
+ tile.width=tile.height=1
+ }
+ cacheBytes+=result.width*result.height*4;
+ while(cacheBytes>144*1024*1024&&reliefCache.size)drop9(reliefCache.keys().next().value);
+ reliefCache.set(id,result);return result
+}
+
 let overviewPending=false;
-let worker=null,epoch=0,pending=0,atlas=new Map(),strata=new Map(),worldZoom=.001,auto=false,plane=128,worldMode=false;
+let worker=null,epoch=0,pending=0,atlas=new Map(),worldZoom=.001,auto=false,plane=128,worldMode=false;
 const rotXZ=(x,z,r=rot)=>[[x,z],[-z,x],[-x,-z],[z,-x]][r];
 function focusXY(){
  const [a,b]=rotXZ((-dx/16-dy/8)/zoom,(dx/16-dy/8)/zoom,(4-rot)%4);
@@ -467,27 +657,27 @@ function project(x,z){
  let [a,b]=rotXZ(x-ox,z-oz);return [innerWidth/2+dx+8*zoom*(a-b),center()+dy+4*zoom*(a+b)]
 }
 function startAtlas(f){
- overviewPending=source.size>1;epoch++;let run=epoch;worker?.terminate();worker=null;atlas.clear();strata.clear();flush9();worldMode=false;
+ overviewPending=source.size>1;epoch++;let run=epoch;worker?.terminate();worker=null;atlas.clear();landscape.clear();materials.clear();stamp++;surfaces=0;lastSheet=null;flush9();worldMode=false;
  $('progress').textContent='Строю обзор…';$('world').disabled=false;
  const accept=m=>{
  if(run!==epoch)return;
- atlas.set(m.key,m.tile);if(m.layers)strata.set(m.key,m.layers);
- const [rx,rz]=m.key.split(',').map(Number);
- for(let k of [m.key,[rx+1,rz],[rx-1,rz],[rx,rz+1],[rx,rz-1]])for(let r=0;r<4;r++)for(let l of [1,2,4,8,16])drop9(r+'|'+k+'|'+l);
- $('progress').textContent='Обзор '+m.done+' / '+m.total+' · Шаг '+(512/Math.sqrt(m.tile.length/2))+' бл.'+(m.errors?' · пропущено '+m.errors:'');
+ addSurface(m.key,m.mesh);atlas.set(m.key,m.tile);
+ for(let r=0;r<4;r++)for(let l of [1,2,4,8,16])drop9(r+'|'+m.key+'|'+l);
+ $('progress').textContent=(m.done===m.total?'Готово':'Рендер')+' · '+m.done+' / '+m.total+' · Чанков HD '+surfaces+(m.errors?' · пропущено '+m.errors:'');
+ if(m.done===m.total&&files.size)textures().then(()=>{if(run===epoch){stamp++;flush9();schedule()}});
  if((worldMode||overviewPending)&&m.done===m.total){overviewPending=false;fitWorld()}else schedule()
  };
  const fallback=()=>scan(f,accept,focusXY,()=>epoch!==run).catch(()=>{$('progress').textContent='Обзор недоступен'});
  try{
- let script="const dec=new TextDecoder();const colors="+JSON.stringify(colors.map(([re,c])=>[re.source,c]))+".map(([p,c])=>[new RegExp(p),c]);\n"+[unpack,index,nbt,pigment,sample,scan].map(fn=>fn.toString()).join('\n')+
- "\nlet focus;onmessage=e=>{focus=e.data.focus;if(e.data.file)scan(e.data.file,m=>postMessage(m,m.layers?[m.tile.buffer,m.layers.buffer]:[m.tile.buffer]),()=>focus,()=>false).catch(e=>postMessage({failed:true}))}";
+ let script="const dec=new TextDecoder();const colors="+JSON.stringify(colors.map(([re,c])=>[re.source,c]))+".map(([p,c])=>[new RegExp(p),c]);\n"+[unpack,index,nbt,pigment,surfaceBuilder,sample,scan].map(fn=>fn.toString()).join('\n')+
+ "\nlet focus;onmessage=e=>{focus=e.data.focus;if(e.data.file)scan(e.data.file,m=>postMessage(m,[m.tile.buffer,...m.mesh.chunks.flatMap(c=>[c.starts.buffer,c.faces.buffer])]),()=>focus,()=>false).catch(e=>postMessage({failed:true}))}";
  let url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url);
  const fail=()=>{if(run===epoch&&worker){worker.terminate();worker=null;fallback()}};
  worker.onmessage=e=>e.data.failed?fail():accept(e.data);worker.onerror=fail;
  worker.postMessage({file:f,focus:focusXY()})
  }catch{fallback()}
 }
-const hint='Весь мир · Нажми на поверхность, чтобы открыть участок';
+const hint='Весь мир · Приближай любую точку · 3D и разрез по центру';
 let lastInfo='',tap=null;
 function hitSurface(px,py){
  let best=Infinity,result=null;
@@ -546,61 +736,6 @@ const reliefCache=new Map();
 let cacheBytes=0;
 function flush9(){reliefCache.clear();cacheBytes=0}
 function drop9(id){let old=reliefCache.get(id);if(old){cacheBytes-=old.width*old.height*4;reliefCache.delete(id)}}
-function relief(key,t,lod=1){
- const id=rot+'|'+key+'|'+lod;
- if(reliefCache.has(id)){let a=reliefCache.get(id);reliefCache.delete(id);reliefCache.set(id,a);return a}
- const layers=strata.get(key),[rx,rz]=key.split(',').map(Number);
- const S=Math.sqrt(t.length/2),step=512/S,W=S*4,Ht=Math.ceil(384*2/step)+2*S+4,base=Ht-2*S-4;
- const a=document.createElement('canvas');a.width=W;a.height=Ht;
- let c=a.getContext('2d'),im=c.createImageData(W,Ht),out=new Uint32Array(im.data.buffer);
- function idx(x,z){return 2*(rot===0?z*S+x:rot===1?(S-1-x)*S+z:rot===2?(S-1-z)*S+S-1-x:x*S+S-1-z)}
- function rgb(col,k){
- return 0xff000000|(Math.min(255,Math.round((col&255)*k))<<16)|(Math.min(255,Math.round(((col>>8)&255)*k))<<8)|Math.min(255,Math.round((col>>>16)*k))
- }
- const nb=[0,1].map(side=>{const [nx,nz]=rotXZ(side?1:0,side?0:1,(4-rot)%4);return atlas.get([rx+nx,rz+nz].join())});
- for(let z=0;z<S;z++)for(let x=0;x<S;x++){
- let j=idx(x,z),col=t[j],y=t[j+1];if(!col)continue;
- const h=Math.floor(2*y/step),p=(base+x+z-h)*W+2*S+2*(x-z);
- const tx=j/2%S,tz=Math.floor(j/2/S),li=(Math.floor(tz*step/4)*128+Math.floor(tx*step/4))*48;
- let k=1;
- if(sun&&tx&&tz){
- const delta=2*S+2;
- if(t[j-delta])k+=Math.max(-.29,Math.min(.17,.11*(y-t[j-delta+1])/step));
- for(let m=2;m<=Math.min(10,tx,tz);m+=2)if(t[j-delta*m+1]>y+m*step){k*=.78;break}
- }
- if(col===0x409cc9){
- k*=.95+.05*Math.sin(tx*step*.12+tz*step*.18);
- if(layers&&y>=8)col=layers[li+Math.floor((y-8)/8)]===83?0x347cba:0x53b6c7
- }else k*=.93+grain(tx,tz,y)*.14;
- const top=rgb(col,k);
- out[p-1]=out[p]=out[p+W-2]=out[p+W-1]=out[p+W]=out[p+W+1]=top;
- for(let side=0;side<2;side++){
- const inside=side?x<S-1:z<S-1;
- const next=side?idx(inside?x+1:0,z):idx(x,inside?z+1:0),other=inside?t:nb[side];
- const edge=!other?.[next],depth=edge?(layers?h:Math.min(32/step,h)):h-Math.floor(other[next+1]*2/step);
- if(depth<=0)continue;
- let color=rgb(col,side?.62:.82);
- for(let b=0;b<depth;b++){
- const q=p+(b+2)*W+(side?1:-2);
- if(edge&&b*step>=6){
- const value=layers?.[li+Math.max(0,Math.floor((y-b*step/2-1)/8))];
- color=!layers?0xff48484e:!value?0xff221c1a:rgb(((value&224)+12)*65536+((value&28)*8+12)*256+((value&3)*64+28),(side?.62:.79)*(1-.22*b/depth))
- }
- out[q]=out[q+(side?-1:1)]=color
- }
- }
- }
- c.putImageData(im,0,0);
- let tile=a;
- if(lod>1){
- const small=document.createElement('canvas');small.width=W/lod;small.height=Math.ceil(Ht/lod);
- const ctx2=small.getContext('2d');ctx2.imageSmoothingQuality='high';ctx2.drawImage(a,0,0,small.width,small.height);
- a.width=a.height=1;tile=small
- }
- cacheBytes+=tile.width*tile.height*4;
- while(cacheBytes>144*1024*1024&&reliefCache.size)drop9(reliefCache.keys().next().value);
- reliefCache.set(id,tile);return tile
-}
 function backdrop(){
  const far=zoom<.105,step=32*zoom;
  if(!source||cut)return;
@@ -621,26 +756,20 @@ function backdrop(){
  }
  visible.sort((a,b)=>a[0]-b[0]);
  for(let [cy,cx,key] of visible){
- const t=atlas.get(key),S=Math.sqrt(t.length/2),step=512/S;
- let lod=1;const density=zoom*4*step*Math.min(3,devicePixelRatio);
- while(lod<16&&(density*lod<.46||visible.length*4*S*4*S*4/(lod*lod)>125829120))lod*=2;
- ctx.imageSmoothingEnabled=density*lod<1;
- ctx.drawImage(relief(key,t,lod),cx-4096*zoom,cy-(2048+(384-plane)*8)*zoom,8192*zoom,(4096+3072+16*step)*zoom)
+ let level=1;
+ while(level<16&&(zoom*4*Math.min(3,devicePixelRatio)*level<.55||visible.length*2048*1796*4/(level*level)>125829120))level*=2;
+  ctx.imageSmoothingEnabled=true;
+ ctx.drawImage(overviewTile(key,level),cx-4096*zoom,cy-(2048+(384-plane)*8)*zoom,8192*zoom,7184*zoom)
  }
  ctx.restore()
 }
 function later(){overviewPending=false;
  queueDetail();
  clearTimeout(pending);worldMode=false;
- if(!source)return;
+ if(!source||surfaces)return;
  pending=setTimeout(async()=>{
  if(pts.size||busy){later();return}
  let [x,z]=focusXY();worker?.postMessage({focus:[x,z]});
- if(zoom<.105||cut)return;
- if(Math.max(Math.abs(x-ox),Math.abs(z-oz))<N*.22){if($('msg').textContent.startsWith('За границей'))$('msg').textContent=lastInfo;return}
- let a=Math.round(x/16)*16,b=Math.round(z/16)*16;
- if(Math.max(Math.abs(a),Math.abs(b))>3e7)return;
- auto=true;await show(null,true,[a,b]);auto=false
  },180)
 }
 
@@ -650,8 +779,9 @@ function draw(){
  let r=Math.min(devicePixelRatio,3,Math.sqrt(12582912/(innerWidth*innerHeight))),w=Math.round(innerWidth*r),h=Math.round(innerHeight*r);
  if(v.width!==w||v.height!==h){v.width=w;v.height=h}
  ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);ctx.imageSmoothingEnabled=zoom*r<1;ctx.imageSmoothingQuality='high';
+ if(source&&!cut&&surfaces&&worldSheet(r))return;
  backdrop();
- if(source&&zoom<.105&&atlas.size&&!cut)return;
+ if(source&&atlas.size&&!cut)return;
  let x0=innerWidth/2+dx-img.width*zoom/2,y0=center()+dy-mid*zoom;
  ctx.drawImage(img,x0,y0,img.width*zoom,img.height*zoom);
  if(crop&&zoom>=.34&&zoom*devicePixelRatio>=.88){
@@ -692,7 +822,15 @@ v.onpointermove=e=>{
 };
 window.onresize=()=>{if(worldMode)fitWorld();else schedule();queueDetail()};$('reset').onclick=reset;$('plus').onclick=()=>smooth(1.55);$('minus').onclick=()=>smooth(1/1.55);
 for(let id of ['left','right'])$(id).onclick=()=>{let [x,z]=focusXY();rot=(rot+(id==='left'?3:1))%4;dx=dy=0;let [u,w]=project(x,z);dx=innerWidth/2-u;dy=center()-w;render();if(worldMode)fitWorld()};
-$('cut').onclick=()=>{overviewPending=false;cut=!cut;$('cut').setAttribute('aria-pressed',cut);render();reset()};
+async function centerPatch(){
+ if(!source||cut||!surfaces)return true;
+ const pos=hitSurface(innerWidth/2,center());
+ if(!pos){$('msg').textContent='Помести прицел на землю для среза или 3D';return false}
+ if(Math.abs(pos[0]-ox)<8&&Math.abs(pos[1]-oz)<8)return true;
+ await show(null,true,pos);
+ return ox===pos[0]&&oz===pos[1]
+}
+$('cut').onclick=async()=>{if(busy||(source&&surfaces&&!cut&&!(await centerPatch())))return;overviewPending=false;cut=!cut;$('cut').setAttribute('aria-pressed',cut);render();reset()};
 $('sun').onclick=()=>{sun=!sun;flush9();$('sun').setAttribute('aria-pressed',sun);render()};
 $('png').onclick=()=>{let a=document.createElement('a');a.download='Zexora.png';a.href=v.toDataURL();a.click()};
 function lock(val){
@@ -749,7 +887,7 @@ async function show(f=null,keep=false,target=null){
  }
  ox=x;oz=z;
  if(f){cut=false;$('cut').setAttribute('aria-pressed',false);startAtlas(f)}
- render();if(!keep)reset();else draw();if(f&&source.size>1){if(atlas.size===source.size)fitWorld();else overviewPending=true}
+ render();if(!keep)reset();else draw();if(f&&source.size>=1){if(atlas.size===source.size)fitWorld();else overviewPending=true}
  }catch(e){
  data=prev.data;heights=prev.heights;N=prev.N;source=prev.source;ox=prev.ox;oz=prev.oz;
  if(f){regionCache.clear();decoded.clear()}$('size').value=N;msg.textContent=target&&zoom<.105?hint:e.message
@@ -760,7 +898,7 @@ $('go').onclick=()=>source?show():$('file').click();
 $('size').onchange=()=>show();
 $('pack').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;e.target.value='';lock(true);
- try{$('note').textContent='Подбираю текстуры…';files=await index(f,true);packs.clear();await textures();render()}
+ try{$('note').textContent='Подбираю текстуры…';files=await index(f,true);packs.clear();await textures();stamp++;flush9();render()}
  catch(err){$('note').textContent=err.message}finally{lock(false)}
 };
 $('world').onclick=()=>{clearTimeout(pending);cut=false;$('cut').setAttribute('aria-pressed','false');render();fitWorld()};
@@ -944,7 +1082,7 @@ function setup3(){
  $('ys').value=319;$('ls').value=86;sync3()
  }
  function zoom3(f){span=Math.max(5,Math.min(1500,span*f));redraw3()}
- $('openVolume').onclick=()=>{
+ $('openVolume').onclick=async()=>{if(busy||(source&&surfaces&&!cut&&!(await centerPatch())))return;
  if(busy)return;overviewPending=false;clearTimeout(pending);cancelAnimationFrame(anim);wheel=0;
  dialog.showModal();$('tip3').textContent='Готовлю 3D…';
  setTimeout(()=>{if(dialog.open)try{prepare();reset3()}catch(e){fail(e)}},40)
